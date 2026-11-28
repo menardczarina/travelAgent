@@ -22,7 +22,7 @@ function toggle(list, value) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-export default function ResearchPlanner({ apiBase, project, onProjectChange }) {
+export default function ResearchPlanner({ apiBase, project, onProjectChange, onOpenMaterials }) {
   const [destination, setDestination] = useState('成都');
   const [days, setDays] = useState(3);
   const [season, setSeason] = useState('寒假');
@@ -169,6 +169,12 @@ export default function ResearchPlanner({ apiBase, project, onProjectChange }) {
             </div>
             <div style={{ marginTop: '10px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(245,158,11,0.1)', fontSize: '11px', color: 'var(--color-yellow)', lineHeight: '1.7' }}>
               {project.spec.season_tips.map((t) => <div key={t}>· {t}</div>)}
+            </div>
+            <button className="btn-primary" style={{ marginTop: '12px' }} onClick={onOpenMaterials}>
+              🎨 用该方案生成交付物料 →
+            </button>
+            <div style={{ marginTop: '6px', fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center' }}>
+              研学手册 / 短视频脚本 / 宣传海报 / 数字文创原型
             </div>
           </div>
 

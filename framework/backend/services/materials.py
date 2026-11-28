@@ -31,7 +31,7 @@ def build_handbook(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
     spec = project["spec"]
     budget = project["budget"]
     itinerary = project["itinerary"]
-    title = f"{_plan_title(project)}研学手册"
+    title = f"{_plan_title(project)}手册"
 
     schedule_rows = ""
     for day in itinerary:

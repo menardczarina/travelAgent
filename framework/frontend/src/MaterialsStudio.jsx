@@ -69,6 +69,11 @@ function downloadText(text, filename, mime) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+function toScreenPreview(htmlText) {
+  // 手册按 A4 打印排版，预览时仅屏幕缩放，不影响打印/导出
+  return htmlText.replace('</style>', '@media screen{body{zoom:0.46;margin:0;}}</style>');
+}
+
 function printHtml(htmlText) {
   const win = window.open('', '_blank');
   if (!win) return;
@@ -77,7 +82,7 @@ function printHtml(htmlText) {
   win.onload = () => setTimeout(() => win.print(), 300);
 }
 
-export default function MaterialsStudio({ apiBase, project }) {
+export default function MaterialsStudio({ apiBase, project, onBackToResearch }) {
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -129,7 +134,10 @@ export default function MaterialsStudio({ apiBase, project }) {
         </p>
         {!project && (
           <div style={{ marginTop: '12px', padding: '10px', borderRadius: '8px', background: 'rgba(245,158,11,0.1)', fontSize: '11px', color: 'var(--color-yellow)' }}>
-            请先在「研学智算」生成一个研学方案
+            <div style={{ marginBottom: '8px' }}>还没有研学方案，请先生成一个方案</div>
+            <button className="btn-primary" style={{ padding: '8px', fontSize: '12px' }} onClick={onBackToResearch}>
+              🧭 去「研学智算」生成方案
+            </button>
           </div>
         )}
         {project && (
@@ -177,7 +185,7 @@ export default function MaterialsStudio({ apiBase, project }) {
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '12px', background: preview.type === 'handbook' ? '#fff' : 'transparent' }}>
               {preview.type === 'handbook' && (
-                <iframe title="handbook" srcDoc={preview.content} style={{ width: '100%', height: '520px', border: 'none', borderRadius: '8px', background: '#fff' }} />
+                <iframe title="handbook" srcDoc={toScreenPreview(preview.content)} style={{ width: '100%', height: '520px', border: 'none', borderRadius: '8px', background: '#fff' }} />
               )}
               {(preview.type === 'poster' || preview.type === 'cultural_product') && (
                 <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: preview.content.replace('<svg ', '<svg style="width:100%;height:auto;border-radius:8px" ') }} />

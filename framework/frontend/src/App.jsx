@@ -645,10 +645,12 @@ export default function App() {
   }, [destination, activeTab]);
 
   return (
-    <div className="ambient-bg">
-      <div className="blob blob-1"></div>
-      <div className="blob blob-2"></div>
-      
+    <>
+      <div className="ambient-bg">
+        <div className="blob blob-1"></div>
+        <div className="blob blob-2"></div>
+      </div>
+
       {/* 手机外壳容器 */}
       <div className="phone-wrapper">
         <div className="phone-island"></div>
@@ -681,12 +683,21 @@ export default function App() {
 
             {/* TAB: 研学智算 */}
             {activeTab === "research" && (
-              <ResearchPlanner apiBase={API_BASE_URL} project={researchProject} onProjectChange={setResearchProject} />
+              <ResearchPlanner
+                apiBase={API_BASE_URL}
+                project={researchProject}
+                onProjectChange={setResearchProject}
+                onOpenMaterials={() => setActiveTab("materials")}
+              />
             )}
 
             {/* TAB: 物料工坊 */}
             {activeTab === "materials" && (
-              <MaterialsStudio apiBase={API_BASE_URL} project={researchProject} />
+              <MaterialsStudio
+                apiBase={API_BASE_URL}
+                project={researchProject}
+                onBackToResearch={() => setActiveTab("research")}
+              />
             )}
 
             {/* TAB 1: 智算脑（行前规划） */}
@@ -1232,6 +1243,6 @@ export default function App() {
 
         </div>
       </div>
-    </div>
+    </>
   );
 }
