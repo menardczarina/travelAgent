@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Integer, Numeric, Boolean, DateTime, ForeignKey, Float
+from sqlalchemy import Column, String, Integer, Numeric, Boolean, DateTime, ForeignKey, Float, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base, IS_POSTGRES
@@ -112,3 +112,40 @@ class Expense(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     plan = relationship("TravelPlan", back_populates="expenses")
+
+
+class ResearchProject(Base):
+    __tablename__ = "research_projects"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(64))
+    destination = Column(String(64), nullable=False)
+    days = Column(Integer, nullable=False)
+    season = Column(String(16), nullable=False)
+    major = Column(String(64), nullable=False)
+    interests = Column(Text, nullable=False, default="[]")
+    focus_dimensions = Column(Text, nullable=False, default="[]")
+    total_budget = Column(Numeric(10, 2), nullable=False)
+    people_count = Column(Integer, nullable=False, default=1)
+    teacher_count = Column(Integer, nullable=False, default=0)
+    status = Column(String(16), default="generated")
+    spec_json = Column(Text)
+    budget_json = Column(Text)
+    itinerary_json = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    materials = relationship("ResearchMaterial", back_populates="project", cascade="all, delete-orphan")
+
+
+class ResearchMaterial(Base):
+    __tablename__ = "research_materials"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id = Column(String, ForeignKey("research_projects.id", ondelete="CASCADE"), nullable=False)
+    type = Column(String(32), nullable=False)  # handbook, video_script, poster, cultural_product
+    title = Column(String(128), nullable=False)
+    content = Column(Text, nullable=False)
+    meta_json = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    project = relationship("ResearchProject", back_populates="materials")

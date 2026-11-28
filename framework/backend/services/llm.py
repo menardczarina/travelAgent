@@ -71,6 +71,13 @@ def get_mock_itinerary(destination: str, days: int, daily_budgets: List[Dict[str
                 "estimated_cost": round(food_b * 0.6, 2),
                 "description": "晚餐享受当地特色菜肴，推荐在市井深巷中探索平替美食。",
                 "purchase_url": f"https://h5.ele.me/msite/?key={fd2}"
+            },
+            {
+                "time": "20:30",
+                "title": f"{destination}学生党平价住宿（青年旅舍/连锁酒店）",
+                "estimated_cost": round(day_budget.get("lodging_budget", 150.0) * 0.6, 2),
+                "description": "地铁沿线平价住宿方案，安全卫生，避开景区高价酒店。",
+                "purchase_url": f"https://touch.qunar.com/hotel/list?city={destination}"
             }
         ]
         
@@ -172,3 +179,66 @@ async def generate_itinerary_with_llm(
     except Exception as e:
         logger.error(f"LLM7 API request failed or parsed error ({e}). Falling back to local Mock generator.")
         return get_mock_itinerary(destination, days, daily_budgets)
+
+
+# ==========================================
+# Research (研学) LLM Provider — 可插拔，未配置时返回 None 由离线生成器兜底
+# ==========================================
+def _llm_config():
+    base = os.getenv("LLM_BASE_URL")
+    key = os.getenv("LLM_API_KEY")
+    model = os.getenv("LLM_MODEL", "gpt-4o-mini")
+    if not base or not key:
+        return None
+    return base.rstrip("/"), key, model
+
+
+async def generate_research_itinerary_with_llm(
+    destination: str,
+    days: int,
+    major: str,
+    careers: List[str],
+    modules: List[str],
+    season: str,
+    people: int,
+    teachers: int,
+):
+    cfg = _llm_config()
+    if not cfg:
+        return None
+
+    base, key, model = cfg
+    prompt = f"""
+你是研学产品设计专家。为大学生设计 {days} 天「{destination}」研学行程（{season}，{people} 名学生 + {teachers} 名老师）。
+专业：{major}；职业方向：{careers}；兴趣模块：{modules}。
+每天 3-4 个活动，覆盖职业体验、专业拓展、硬核技能三类维度，必须可执行、与专业相关、区别于传统旅游。
+仅返回 JSON：{{"itinerary":[{{"day_number":1,"theme":"主题","activities":[{{"time":"09:30","title":"名称","dimension":"职业体验|专业拓展|硬核技能","description":"说明","cost":0.0,"task":"学生任务"}}]}}]}}
+"""
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            res = await client.post(
+                f"{base}/chat/completions",
+                headers={"Authorization": f"Bearer {key}"},
+                json={
+                    "model": model,
+                    "temperature": 0.7,
+                    "messages": [
+                        {"role": "system", "content": "Return raw JSON only, no markdown."},
+                        {"role": "user", "content": prompt},
+                    ],
+                },
+            )
+            res.raise_for_status()
+            content = res.json()["choices"][0]["message"]["content"]
+            data = clean_and_parse_json(content)
+            itinerary = data.get("itinerary")
+            if not isinstance(itinerary, list) or len(itinerary) != days:
+                return None
+            for day in itinerary:
+                if not isinstance(day.get("activities"), list) or not day["activities"]:
+                    return None
+            logger.info("Research itinerary generated via configured LLM provider.")
+            return itinerary
+    except Exception as e:
+        logger.warning(f"Research LLM provider failed ({e}), falling back to local generator.")
+        return None

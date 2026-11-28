@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ResearchPlanner from './ResearchPlanner';
+import MaterialsStudio from './MaterialsStudio';
 
 // ==========================================
 // 默认静态 Mock 数据 (API未连接时的备用方案)
@@ -25,9 +27,10 @@ export default function App() {
   // ==========================================
   const [userId, setUserId] = useState("user-z-xiaomeng");
   const [userName, setUserName] = useState("晓萌");
-  const [activeTab, setActiveTab] = useState("planning"); // planning, monitoring, report, database
+  const [activeTab, setActiveTab] = useState("research"); // research, materials, monitoring, report, database
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [backendStatus, setBackendStatus] = useState("连接中...");
+  const [researchProject, setResearchProject] = useState(null);
   
   // ==========================================
   // Tab 1: 智算脑（行程规划）状态
@@ -675,7 +678,17 @@ export default function App() {
 
           {/* 核心视口滚动区域 */}
           <div className="app-content">
-            
+
+            {/* TAB: 研学智算 */}
+            {activeTab === "research" && (
+              <ResearchPlanner apiBase={API_BASE_URL} project={researchProject} onProjectChange={setResearchProject} />
+            )}
+
+            {/* TAB: 物料工坊 */}
+            {activeTab === "materials" && (
+              <MaterialsStudio apiBase={API_BASE_URL} project={researchProject} />
+            )}
+
             {/* TAB 1: 智算脑（行前规划） */}
             {activeTab === "planning" && (
               <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -1127,9 +1140,13 @@ export default function App() {
 
           {/* 底部导航 Tab */}
           <div className="nav-bar">
-            <div className={`nav-item ${activeTab === 'planning' ? 'active' : ''}`} onClick={() => setActiveTab("planning")}>
-              <span className="nav-icon" style={{ fontSize: '20px' }}>🧠</span>
-              <span>智算脑</span>
+            <div className={`nav-item ${activeTab === 'research' ? 'active' : ''}`} onClick={() => setActiveTab("research")}>
+              <span className="nav-icon" style={{ fontSize: '20px' }}>🧭</span>
+              <span>研学智算</span>
+            </div>
+            <div className={`nav-item ${activeTab === 'materials' ? 'active' : ''}`} onClick={() => setActiveTab("materials")}>
+              <span className="nav-icon" style={{ fontSize: '20px' }}>🎨</span>
+              <span>物料工坊</span>
             </div>
             <div className={`nav-item ${activeTab === 'monitoring' ? 'active' : ''}`} onClick={() => setActiveTab("monitoring")}>
               <span className="nav-icon" style={{ fontSize: '20px' }}>🚧</span>

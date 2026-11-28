@@ -129,3 +129,93 @@ class PlanReportResponse(BaseModel):
     smart_score: int
     badge: str
     category_breakdown: Dict[str, CategoryReportItem]
+
+
+# ==========================================
+# Research (研学) Schemas
+# ==========================================
+class ResearchPlanCreate(BaseModel):
+    user_id: Optional[str] = None
+    destination_name: str = Field(..., description="研学目的地")
+    days: int = Field(..., ge=1, le=15)
+    season: str = Field("平日", description="寒假/暑假/五一/国庆/周末/平日")
+    major: str = Field(..., description="学生专业")
+    interests: List[str] = Field(default_factory=list)
+    focus_dimensions: List[str] = Field(default_factory=list, description="职业体验/专业拓展/硬核技能")
+    total_budget: float = Field(..., gt=0)
+    people_count: int = Field(1, ge=1, le=500)
+    teacher_count: int = Field(0, ge=0, le=50)
+
+
+class ResearchActivity(BaseModel):
+    time: str
+    title: str
+    dimension: str
+    description: str
+    cost: float
+    task: Optional[str] = None
+
+
+class ResearchDay(BaseModel):
+    day_number: int
+    theme: str
+    activities: List[ResearchActivity]
+
+
+class CostItem(BaseModel):
+    key: str
+    label: str
+    ratio: float
+    amount: float
+
+
+class ResearchBudget(BaseModel):
+    total_budget: float
+    per_person: float
+    people_count: int
+    teacher_count: int
+    season_factor: float
+    items: List[CostItem]
+    notes: List[str]
+
+
+class ResearchSpec(BaseModel):
+    major: str
+    careers: List[str]
+    interest_modules: List[str]
+    hard_skills: List[str]
+    season: str
+    season_tips: List[str]
+    assessment: List[str]
+
+
+class ResearchPlanOut(BaseModel):
+    project_id: str
+    destination: str
+    days: int
+    season: str
+    major: str
+    interests: List[str]
+    focus_dimensions: List[str]
+    people_count: int
+    teacher_count: int
+    spec: ResearchSpec
+    budget: ResearchBudget
+    itinerary: List[ResearchDay]
+
+
+class MaterialGenerateRequest(BaseModel):
+    types: Optional[List[str]] = Field(None, description="默认生成全部四类物料")
+
+
+class MaterialOut(BaseModel):
+    id: str
+    type: str
+    title: str
+    content: str
+    meta: Dict = Field(default_factory=dict)
+
+
+class MaterialListOut(BaseModel):
+    project_id: str
+    materials: List[MaterialOut]

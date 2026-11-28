@@ -1,5 +1,6 @@
 import os
 import uuid
+import json
 import logging
 from decimal import Decimal
 from typing import List, Dict, Any
@@ -11,13 +12,16 @@ from sqlalchemy import func, text
 logger = logging.getLogger("uvicorn")
 
 from database import engine, Base, get_db, IS_POSTGRES
-from models import User, Destination, Merchant, TravelPlan, DailyBudget, Expense
+from models import User, Destination, Merchant, TravelPlan, DailyBudget, Expense, ResearchProject, ResearchMaterial
 from schemas import (
     UserCreate, UserOut, DestinationOut, PlanCreate, PlanGenerateResponse, DailyBudgetOut,
-    ExpenseCreate, ExpenseResponse, PingtiResponse, PingtiResponseItem, PlanReportResponse, CategoryReportItem
+    ExpenseCreate, ExpenseResponse, PingtiResponse, PingtiResponseItem, PlanReportResponse, CategoryReportItem,
+    ResearchPlanCreate, ResearchPlanOut, MaterialGenerateRequest, MaterialOut, MaterialListOut
 )
 from services.lbs import get_pingti_recommendations
 from services.llm import generate_itinerary_with_llm
+from services.research import build_research_plan
+from services.materials import BUILDERS, MATERIAL_TITLES, MATERIAL_TYPES
 
 # 初始化 FastAPI 应用
 app = FastAPI(
@@ -415,3 +419,117 @@ def get_plan_report(plan_id: str, db: Session = Depends(get_db)):
         badge=badge,
         category_breakdown=category_breakdown
     )
+
+
+# ==========================================
+# 研学产品设计 (Research Plan) 接口
+# ==========================================
+def _project_payload(project: ResearchProject) -> Dict[str, Any]:
+    return {
+        "project_id": project.id,
+        "destination": project.destination,
+        "days": project.days,
+        "season": project.season,
+        "major": project.major,
+        "interests": json.loads(project.interests or "[]"),
+        "focus_dimensions": json.loads(project.focus_dimensions or "[]"),
+        "people_count": project.people_count,
+        "teacher_count": project.teacher_count,
+        "spec": json.loads(project.spec_json or "{}"),
+        "budget": json.loads(project.budget_json or "{}"),
+        "itinerary": json.loads(project.itinerary_json or "[]"),
+    }
+
+
+def _material_payload(material: ResearchMaterial) -> Dict[str, Any]:
+    return {
+        "id": material.id,
+        "type": material.type,
+        "title": material.title,
+        "content": material.content,
+        "meta": json.loads(material.meta_json or "{}"),
+    }
+
+
+@app.post("/api/v1/research/plans/generate", response_model=ResearchPlanOut)
+async def generate_research_plan(payload: ResearchPlanCreate, db: Session = Depends(get_db)):
+    data = await build_research_plan(
+        destination=payload.destination_name,
+        days=payload.days,
+        major=payload.major,
+        interests=payload.interests,
+        focus=payload.focus_dimensions,
+        season=payload.season,
+        total_budget=payload.total_budget,
+        people=payload.people_count,
+        teachers=payload.teacher_count,
+    )
+
+    project = ResearchProject(
+        user_id=payload.user_id,
+        destination=payload.destination_name,
+        days=payload.days,
+        season=payload.season,
+        major=payload.major,
+        interests=json.dumps(payload.interests, ensure_ascii=False),
+        focus_dimensions=json.dumps(payload.focus_dimensions, ensure_ascii=False),
+        total_budget=payload.total_budget,
+        people_count=payload.people_count,
+        teacher_count=payload.teacher_count,
+        status="generated",
+        spec_json=json.dumps(data["spec"], ensure_ascii=False),
+        budget_json=json.dumps(data["budget"], ensure_ascii=False),
+        itinerary_json=json.dumps(data["itinerary"], ensure_ascii=False),
+    )
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+    return _project_payload(project)
+
+
+@app.get("/api/v1/research/plans/{project_id}", response_model=ResearchPlanOut)
+def get_research_plan(project_id: str, db: Session = Depends(get_db)):
+    project = db.query(ResearchProject).filter(ResearchProject.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Research project not found")
+    return _project_payload(project)
+
+
+@app.post("/api/v1/research/plans/{project_id}/materials", response_model=MaterialListOut)
+def generate_research_materials(project_id: str, req: MaterialGenerateRequest, db: Session = Depends(get_db)):
+    project = db.query(ResearchProject).filter(ResearchProject.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Research project not found")
+
+    requested = req.types or MATERIAL_TYPES
+    unknown = [t for t in requested if t not in BUILDERS]
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"Unknown material types: {unknown}")
+
+    bundle = _project_payload(project)
+    results = []
+    for mtype in requested:
+        title, content, meta = BUILDERS[mtype](bundle)
+        material = db.query(ResearchMaterial).filter(
+            ResearchMaterial.project_id == project_id,
+            ResearchMaterial.type == mtype,
+        ).first()
+        if not material:
+            material = ResearchMaterial(project_id=project_id, type=mtype)
+            db.add(material)
+        material.title = title
+        material.content = content
+        material.meta_json = json.dumps(meta, ensure_ascii=False)
+        db.commit()
+        db.refresh(material)
+        results.append(material)
+
+    return {"project_id": project_id, "materials": [_material_payload(m) for m in results]}
+
+
+@app.get("/api/v1/research/materials/{material_id}", response_model=MaterialOut)
+def get_research_material(material_id: str, db: Session = Depends(get_db)):
+    material = db.query(ResearchMaterial).filter(ResearchMaterial.id == material_id).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+    return _material_payload(material)

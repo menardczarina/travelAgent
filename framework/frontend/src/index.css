@@ -442,3 +442,17 @@ body {
     opacity: 1;
   }
 }
+
+/* 研学物料脚本预览 */
+.script-preview h2 { font-size: 15px; margin: 12px 0 6px; color: var(--secondary); }
+.script-preview h3 { font-size: 13px; margin: 10px 0 5px; color: var(--primary); }
+.script-preview blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 8px;
+  color: var(--text-muted);
+  margin: 4px 0;
+}
+.script-preview table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.script-preview td { border: 1px solid var(--border); padding: 4px 6px; font-size: 10px; vertical-align: top; }
+.script-preview .li { margin: 2px 0; }
+.script-preview p { margin: 4px 0; }
