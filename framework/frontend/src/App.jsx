@@ -1,0 +1,1220 @@
+import React, { useState, useEffect, useRef } from 'react';
+
+// ==========================================
+// 默认静态 Mock 数据 (API未连接时的备用方案)
+// ==========================================
+const MOCK_DESTINATIONS = [
+  { id: 1, name: "成都", province: "四川", city: "成都", lat: 30.6574, lng: 104.0658, avg_daily_cost: 150.0 },
+  { id: 2, name: "重庆", province: "重庆", city: "重庆", lat: 29.5630, lng: 106.5790, avg_daily_cost: 130.0 }
+];
+
+const MOCK_MERCHANTS = [
+  // 成都
+  { id: "cd1", destination_id: 1, name: "大慈寺背包客青年旅舍", category: "lodging", price_level: 68.0, address: "大慈寺旁", lat: 30.6550, lng: 104.0680, rating: 4.6, is_pingti: true, normal_name: "春熙路豪华五星级大酒店", normal_price: 450.0 },
+  { id: "cd2", destination_id: 1, name: "奎星楼街老街坊抄手面馆", category: "food", price_level: 18.0, address: "奎星楼街老巷", lat: 30.6620, lng: 104.0580, rating: 4.8, is_pingti: true, normal_name: "景区网红高价大牌川菜馆", normal_price: 150.0 },
+  { id: "cd3", destination_id: 1, name: "人民公园鹤鸣茶社体验", category: "play", price_level: 25.0, address: "人民公园内", lat: 30.6520, lng: 104.0530, rating: 4.7, is_pingti: true, normal_name: "网红高价剧场门票", normal_price: 180.0 },
+  // 重庆
+  { id: "cq1", destination_id: 2, name: "洪崖洞时光太空舱青年旅社", category: "lodging", price_level: 58.0, address: "洪崖洞旁崖壁老街", lat: 29.5610, lng: 106.5770, rating: 4.5, is_pingti: true, normal_name: "解放碑高端江景酒店", normal_price: 550.0 },
+  { id: "cq2", destination_id: 2, name: "防空洞市井小火锅", category: "food", price_level: 48.0, address: "临江支路防空洞内", lat: 29.5590, lng: 106.5720, rating: 4.7, is_pingti: true, normal_name: "景区网红排队九宫格火锅", normal_price: 160.0 },
+  { id: "cq3", destination_id: 2, name: "山城巷老太婆豌杂面", category: "food", price_level: 12.0, address: "山城巷口", lat: 29.5620, lng: 106.5780, rating: 4.9, is_pingti: true, normal_name: "景区网红排队九宫格火锅", normal_price: 160.0 }
+];
+
+export default function App() {
+  // ==========================================
+  // 系统基本状态
+  // ==========================================
+  const [userId, setUserId] = useState("user-z-xiaomeng");
+  const [userName, setUserName] = useState("晓萌");
+  const [activeTab, setActiveTab] = useState("planning"); // planning, monitoring, report, database
+  const [isBackendConnected, setIsBackendConnected] = useState(false);
+  const [backendStatus, setBackendStatus] = useState("连接中...");
+  
+  // ==========================================
+  // Tab 1: 智算脑（行程规划）状态
+  // ==========================================
+  const [destination, setDestination] = useState("成都");
+  const [totalBudget, setTotalBudget] = useState(1500);
+  const [days, setDays] = useState(3);
+  const [preference, setPreference] = useState("Budget"); // Budget, Comfort, Foodie, Active
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [planGenerated, setPlanGenerated] = useState(false);
+  
+  // 生成后的行程详情
+  const [currentPlan, setCurrentPlan] = useState(null);
+  const [selectedDayItinerary, setSelectedDayItinerary] = useState(1);
+  const [recommendedDestinations, setRecommendedDestinations] = useState([]);
+
+  // ==========================================
+  // Tab 2: 控钱闸（行中风控记账）状态
+  // ==========================================
+  const [expenses, setExpenses] = useState([]);
+  const [newExpense, setNewExpense] = useState({ category: "food", amount: "", description: "" });
+  
+  // 告警弹窗状态
+  const [alertState, setAlertState] = useState({ visible: false, level: "", message: "", category: "" });
+  
+  // LBS定位及平替推荐
+  const [userLocation, setUserLocation] = useState({ lat: 30.6574, lng: 104.0658 }); // 默认春熙路
+  const [pingtiList, setPingtiList] = useState([]);
+  const [lbsLoading, setLbsLoading] = useState(false);
+  const [lbsCategory, setLbsCategory] = useState("food");
+
+  // ==========================================
+  // Tab 3: 炫数盘（复盘与战报）状态
+  // ==========================================
+  const [reportData, setReportData] = useState(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const canvasRef = useRef(null);
+  const [reportTheme, setReportTheme] = useState("cyberpunk"); // cyberpunk, traditional, minimalist
+
+  // ==========================================
+  // Tab 4: 目的地物价库状态
+  // ==========================================
+  const [dbSearchQuery, setDbSearchQuery] = useState("成都");
+  const [dbResults, setDbResults] = useState([]);
+
+  // ==========================================
+  // API 连接探针与自动降级检查
+  // ==========================================
+  const API_BASE_URL = "http://127.0.0.1:8000";
+
+  useEffect(() => {
+    checkBackendConnection();
+  }, []);
+
+  const checkBackendConnection = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/`);
+      if (res.ok) {
+        const data = await res.json();
+        setIsBackendConnected(true);
+        setBackendStatus(data.database_fallback || "已连接 API");
+      } else {
+        throw new Error("API not ok");
+      }
+    } catch (err) {
+      setIsBackendConnected(false);
+      setBackendStatus("本地离线模式(Mock)");
+    }
+  };
+
+  // 监听预算和天数变化，自动拉取推荐目的地
+  useEffect(() => {
+    const fetchRecommendations = async () => {
+      if (isBackendConnected) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/v1/destinations/recommend?budget=${totalBudget}&days=${days}`);
+          if (res.ok) {
+            const data = await res.json();
+            setRecommendedDestinations(data);
+            return;
+          }
+        } catch (e) {
+          console.error("Failed to fetch recommendations", e);
+        }
+      }
+      // 离线模式降级兜底推荐
+      const dailyBudget = totalBudget / days;
+      const filtered = MOCK_DESTINATIONS.filter(d => d.avg_daily_cost <= dailyBudget);
+      setRecommendedDestinations(filtered.length ? filtered : MOCK_DESTINATIONS.slice(0, 2));
+    };
+
+    fetchRecommendations();
+  }, [totalBudget, days, isBackendConnected]);
+
+  // 1. 创建/注册用户
+  useEffect(() => {
+    const initUser = async () => {
+      if (!isBackendConnected) return;
+      try {
+        await fetch(`${API_BASE_URL}/api/v1/users`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nickname: userName })
+        });
+      } catch (e) {
+        console.error("Failed to register user to backend", e);
+      }
+    };
+    initUser();
+  }, [isBackendConnected, userName]);
+
+  // 2. 生成行程计划
+  const handleGeneratePlan = async () => {
+    setIsGenerating(true);
+    setPlanGenerated(false);
+
+    if (isBackendConnected) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/plans/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: userId,
+            destination_name: destination,
+            total_budget: Number(totalBudget),
+            days: Number(days),
+            preference: preference
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setCurrentPlan(data);
+          setPlanGenerated(true);
+          setExpenses([]); // 重置记账流水
+          setSelectedDayItinerary(1);
+          // 切换到行中看板
+          setTimeout(() => setActiveTab("monitoring"), 1200);
+        } else {
+          throw new Error("Generation failed");
+        }
+      } catch (e) {
+        console.error("API Generation error, falling back to mock", e);
+        runMockGeneration();
+      }
+    } else {
+      setTimeout(() => {
+        runMockGeneration();
+      }, 1500);
+    }
+  };
+
+  const runMockGeneration = () => {
+    // 模拟前端预算拆分计算 (同后端逻辑)
+    const ALLOCATION_MATRIX = {
+      "Budget": { lodging: 0.30, food: 0.25, travel: 0.25, play: 0.15, reserve: 0.05 },
+      "Comfort": { lodging: 0.45, food: 0.20, travel: 0.15, play: 0.15, reserve: 0.05 },
+      "Foodie": { lodging: 0.25, food: 0.40, travel: 0.15, play: 0.15, reserve: 0.05 },
+      "Active": { lodging: 0.25, food: 0.20, travel: 0.20, play: 0.30, reserve: 0.05 }
+    };
+    const ratios = ALLOCATION_MATRIX[preference] || ALLOCATION_MATRIX["Budget"];
+    const dailyTotal = Number(totalBudget) / Number(days);
+
+    const dailyBudgets = [];
+    for (let d = 1; d <= days; d++) {
+      dailyBudgets.push({
+        day_number: d,
+        lodging_budget: Math.round(dailyTotal * ratios.lodging * 100) / 100,
+        food_budget: Math.round(dailyTotal * ratios.food * 100) / 100,
+        travel_budget: Math.round(dailyTotal * ratios.travel * 100) / 100,
+        play_budget: Math.round(dailyTotal * ratios.play * 100) / 100,
+        reserve_budget: Math.round(dailyTotal * ratios.reserve * 100) / 100
+      });
+    }
+
+    // 构造模拟行程节点
+    const attractions = ["大熊猫基地", "武侯祠锦里", "宽窄巷子", "都江堰", "人民公园鹤鸣茶社", "太古里地标"];
+    const foods = ["特色担担面", "市井串串香", "老牌豆花饭", "地道红油抄手", "地道老火锅"];
+    const itinerary = [];
+
+    for (let d = 1; d <= days; d++) {
+      itinerary.push({
+        day_number: d,
+        activities: [
+          { time: "09:30", title: attractions[d % attractions.length], estimated_cost: Math.round(dailyBudgets[0].play_budget * 0.6), description: "打卡经典地方景区，体验风土人情。" },
+          { time: "12:00", title: foods[d % foods.length], estimated_cost: Math.round(dailyBudgets[0].food_budget * 0.4), description: "打卡老巷子里本地人才知道的平价美食。" },
+          { time: "15:00", title: "小众免费历史街区", estimated_cost: 0, description: "探寻古老街巷，漫步避开人群溢价。" },
+          { time: "18:30", title: "夜景市井火锅", estimated_cost: Math.round(dailyBudgets[0].food_budget * 0.6), description: "晚餐享受地道市井美食，严选不收取景区服务费的优质门店。" }
+        ]
+      });
+    }
+
+    const mockPlan = {
+      plan_id: "mock-plan-" + Date.now(),
+      destination: destination,
+      total_budget: Number(totalBudget),
+      daily_budgets: dailyBudgets,
+      itinerary: itinerary
+    };
+
+    setCurrentPlan(mockPlan);
+    setExpenses([]);
+    setIsGenerating(false);
+    setPlanGenerated(true);
+    setSelectedDayItinerary(1);
+    setTimeout(() => setActiveTab("monitoring"), 1000);
+  };
+
+  // 3. 提交记账支出并进行风控
+  const handleAddExpense = async (e) => {
+    e.preventDefault();
+    if (!newExpense.amount || isNaN(newExpense.amount)) return;
+    
+    const amountNum = Number(newExpense.amount);
+    
+    if (isBackendConnected && currentPlan) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/expenses`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            plan_id: currentPlan.plan_id,
+            day_number: 1, // 模拟以第一天为基准
+            category: newExpense.category,
+            amount: amountNum,
+            description: newExpense.description || `${newExpense.category} 支出`
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          // 更新本地流水列表
+          const updated = [...expenses, {
+            id: data.expense_id,
+            category: newExpense.category,
+            amount: amountNum,
+            description: newExpense.description || `${newExpense.category} 支出`
+          }];
+          setExpenses(updated);
+          
+          // 判定风控弹窗
+          if (data.alert_triggered) {
+            setAlertState({
+              visible: true,
+              level: data.alert_level,
+              message: data.alert_message,
+              category: newExpense.category
+            });
+            // 自动检索平替
+            setLbsCategory(newExpense.category);
+            fetchLbsPingti(newExpense.category);
+          }
+        }
+      } catch (err) {
+        console.error("Add expense API error, fallback to mock", err);
+        runMockAddExpense(amountNum);
+      }
+    } else {
+      runMockAddExpense(amountNum);
+    }
+
+    setNewExpense({ category: "food", amount: "", description: "" });
+  };
+
+  const runMockAddExpense = (amountNum) => {
+    const newId = "mock-exp-" + Date.now();
+    const newObj = {
+      id: newId,
+      category: newExpense.category,
+      amount: amountNum,
+      description: newExpense.description || `${newExpense.category} 支出`
+    };
+    const updated = [...expenses, newObj];
+    setExpenses(updated);
+
+    // 计算当前项的总支出
+    const currentCategorySpent = updated
+      .filter(item => item.category === newExpense.category)
+      .reduce((sum, item) => sum + item.amount, 0);
+
+    // 获取预算值
+    const dayBudget = currentPlan?.daily_budgets[0];
+    let budgetLimit = 100;
+    if (dayBudget) {
+      if (newExpense.category === "food") budgetLimit = dayBudget.food_budget;
+      else if (newExpense.category === "lodging") budgetLimit = dayBudget.lodging_budget;
+      else if (newExpense.category === "travel") budgetLimit = dayBudget.travel_budget;
+      else if (newExpense.category === "play") budgetLimit = dayBudget.play_budget;
+      else budgetLimit = dayBudget.reserve_budget;
+    }
+
+    const ratio = currentCategorySpent / budgetLimit;
+    if (ratio >= 1.0) {
+      setAlertState({
+        visible: true,
+        level: "red",
+        message: `您的【${newExpense.category}】预算已超支！已开启红色熔断，系统已自动限制高额推荐并全力搜索平替商户。`,
+        category: newExpense.category
+      });
+      setLbsCategory(newExpense.category);
+      fetchLbsPingti(newExpense.category);
+    } else if (ratio >= 0.8) {
+      setAlertState({
+        visible: true,
+        level: "yellow",
+        message: `注意！您的【${newExpense.category}】预算消耗已达 ${Math.round(ratio*100)}%！建议点击下方卡片开启平替模式。`,
+        category: newExpense.category
+      });
+      setLbsCategory(newExpense.category);
+      fetchLbsPingti(newExpense.category);
+    }
+  };
+
+  // 4. LBS 平替推荐获取
+  const fetchLbsPingti = async (cat) => {
+    setLbsLoading(true);
+    if (isBackendConnected) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/merchants/pingti?lat=${userLocation.lat}&lng=${userLocation.lng}&category=${cat}`);
+        if (res.ok) {
+          const data = await res.json();
+          setPingtiList(data.pingti_list);
+        }
+      } catch (e) {
+        console.error("LBS API failed, fallback to mock", e);
+        runMockLbs(cat);
+      }
+    } else {
+      setTimeout(() => {
+        runMockLbs(cat);
+      }, 500);
+    }
+  };
+
+  const runMockLbs = (cat) => {
+    // 筛选目的地ID。若选成都，ID为1；若重庆，ID为2。
+    const destId = destination === "重庆" ? 2 : 1;
+    const filtered = MOCK_MERCHANTS.filter(m => m.destination_id === destId && m.category === cat);
+    
+    // 计算假距离得分并排序
+    const list = filtered.map(m => {
+      // 模拟 100 - 2500m 之间的距离
+      const dist = Math.floor(Math.random() * 2000) + 100;
+      const saved = (m.normal_price || 100) - m.price_level;
+      return {
+        merchant_id: m.id,
+        name: m.name,
+        distance_meters: dist,
+        price: m.price_level,
+        rating: m.rating,
+        saved_amount: saved,
+        saved_percentage: saved / (m.normal_price || 100)
+      };
+    });
+    setPingtiList(list);
+    setLbsLoading(false);
+  };
+
+  // 5. 炫数盘财务复盘报告获取
+  useEffect(() => {
+    if (activeTab === "report" && currentPlan) {
+      fetchReport();
+    }
+  }, [activeTab, expenses]);
+
+  const fetchReport = async () => {
+    if (isBackendConnected) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/plans/${currentPlan.plan_id}/report`);
+        if (res.ok) {
+          const data = await res.json();
+          setReportData(data);
+        }
+      } catch (e) {
+        runMockReport();
+      }
+    } else {
+      runMockReport();
+    }
+  };
+
+  const runMockReport = () => {
+    if (!currentPlan) return;
+    const daily = currentPlan.daily_budgets;
+    const daysCount = daily.length;
+    
+    const total_lodging = daily.reduce((sum, d) => sum + d.lodging_budget, 0);
+    const total_food = daily.reduce((sum, d) => sum + d.food_budget, 0);
+    const total_travel = daily.reduce((sum, d) => sum + d.travel_budget, 0);
+    const total_play = daily.reduce((sum, d) => sum + d.play_budget, 0);
+    const total_reserve = daily.reduce((sum, d) => sum + d.reserve_budget, 0);
+
+    const spent_lodging = expenses.filter(e => e.category === "lodging").reduce((s, e) => s + e.amount, 0);
+    const spent_food = expenses.filter(e => e.category === "food").reduce((s, e) => s + e.amount, 0);
+    const spent_travel = expenses.filter(e => e.category === "travel").reduce((s, e) => s + e.amount, 0);
+    const spent_play = expenses.filter(e => e.category === "play").reduce((s, e) => s + e.amount, 0);
+    const spent_other = expenses.filter(e => e.category === "other").reduce((s, e) => s + e.amount, 0);
+
+    const actual_spent = spent_lodging + spent_food + spent_travel + spent_play + spent_other;
+    const total_budget_limit = currentPlan.total_budget;
+    const saved_total = Math.max(0, total_budget_limit - actual_spent);
+    const saving_ratio = saved_total / total_budget_limit;
+
+    let smart_score = 80;
+    if (saved_total > 0) {
+      smart_score += Math.round(saving_ratio * 100);
+    } else {
+      smart_score -= Math.round(Math.abs(total_budget_limit - actual_spent) / total_budget_limit * 100);
+    }
+    smart_score = Math.max(50, Math.min(100, smart_score));
+
+    let badge = "理性消费达人";
+    if (smart_score >= 95) badge = "神级省钱特工";
+    else if (smart_score >= 85) badge = "平替挖掘大师";
+    else if (smart_score >= 75) badge = "理性消费达人";
+    else badge = "糊涂出游者";
+
+    setReportData({
+      plan_id: currentPlan.plan_id,
+      total_budget: total_budget_limit,
+      actual_spent: actual_spent,
+      saved_total: saved_total,
+      saving_ratio: saving_ratio,
+      smart_score: smart_score,
+      badge: badge,
+      category_breakdown: {
+        lodging: { budget: total_lodging, spent: spent_lodging },
+        food: { budget: total_food, spent: spent_food },
+        travel: { budget: total_travel, spent: spent_travel },
+        play: { budget: total_play, spent: spent_play },
+        other: { budget: total_reserve, spent: spent_other }
+      }
+    });
+  };
+
+  // ==========================================
+  // H5 Canvas 社交战报生成绘制逻辑
+  // ==========================================
+  const drawShareReport = () => {
+    setShowShareModal(true);
+    // 等待 React 完成 Modal 的 DOM 渲染后进行 Canvas 绘制
+    setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      
+      const score = reportData?.smart_score || 85;
+      const badge = reportData?.badge || "平替挖掘大师";
+      const actual = reportData?.actual_spent || 1120;
+      const budget = reportData?.total_budget || 1200;
+      const saved = reportData?.saved_total || 80;
+      
+      // 清理背景
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // 根据风格渲染背景
+      if (reportTheme === "cyberpunk") {
+        // 二次元像素 (赛博像素风格)
+        ctx.fillStyle = "#12131a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // 绘制霓虹边框
+        ctx.strokeStyle = "#8b5cf6";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+        
+        ctx.strokeStyle = "#06b6d4";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
+
+        // 顶栏标识
+        ctx.fillStyle = "#8b5cf6";
+        ctx.fillRect(30, 30, 240, 26);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px Noto Sans SC, sans-serif";
+        ctx.fillText(" TRAVELAGENT | 聪明旅行家", 40, 48);
+
+        // 标题
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 20px Noto Sans SC, sans-serif";
+        ctx.fillText(`${userName} 的 ${destination} 战报`, 30, 95);
+
+        // 聪明值表盘
+        ctx.beginPath();
+        ctx.arc(175, 180, 50, 0, 2 * Math.PI);
+        ctx.strokeStyle = "rgba(255,255,255,0.05)";
+        ctx.lineWidth = 8;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(175, 180, 50, -0.5 * Math.PI, (2 * (score / 100) - 0.5) * Math.PI);
+        ctx.strokeStyle = "#06b6d4";
+        ctx.lineWidth = 8;
+        ctx.stroke();
+
+        ctx.fillStyle = "#06b6d4";
+        ctx.font = "bold 28px Outfit, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(score.toString(), 175, 182);
+        ctx.fillStyle = "#9ca3af";
+        ctx.font = "10px Noto Sans SC";
+        ctx.fillText("聪明分值", 175, 202);
+        ctx.textAlign = "left"; // 还原对齐方式
+
+        // 勋章徽章
+        ctx.fillStyle = "rgba(139, 92, 246, 0.2)";
+        ctx.fillRect(100, 250, 150, 30);
+        ctx.strokeStyle = "#8b5cf6";
+        ctx.strokeRect(100, 250, 150, 30);
+        ctx.fillStyle = "#8b5cf6";
+        ctx.font = "bold 13px Noto Sans SC";
+        ctx.fillText(badge, 140, 270);
+
+        // 财务详情
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "14px Noto Sans SC";
+        ctx.fillText(`计划预算: ¥${budget}`, 50, 320);
+        ctx.fillText(`实际开销: ¥${actual}`, 50, 350);
+        
+        ctx.fillStyle = "#10b981";
+        ctx.font = "bold 16px Noto Sans SC";
+        ctx.fillText(`成功省下: ¥${saved}`, 50, 390);
+
+        // 二维码区域
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(240, 310, 80, 80);
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(245, 315, 70, 70); // 假二维码
+        ctx.fillStyle = "#9ca3af";
+        ctx.font = "9px Noto Sans SC";
+        ctx.fillText("扫码测测你的省钱指数", 230, 405);
+      } else if (reportTheme === "minimalist") {
+        // 极简财务
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+        ctx.fillStyle = "#1f2937";
+        ctx.font = "bold 18px Noto Sans SC, sans-serif";
+        ctx.fillText(`- ${userName} 的旅行复盘 -`, 40, 70);
+
+        ctx.font = "bold 26px Outfit, sans-serif";
+        ctx.fillText(`性价比评分: ${score} 分`, 40, 120);
+        
+        ctx.font = "14px Noto Sans SC";
+        ctx.fillText(`总预算限额: ¥${budget}`, 40, 170);
+        ctx.fillText(`实际出游花费: ¥${actual}`, 40, 200);
+        ctx.fillText(`省钱差值: ¥${saved}`, 40, 230);
+
+        ctx.fillStyle = "#e5e7eb";
+        ctx.fillRect(40, 270, 270, 2);
+
+        ctx.fillStyle = "#1f2937";
+        ctx.font = "bold 16px Noto Sans SC";
+        ctx.fillText(`荣获勋章: ${badge}`, 40, 310);
+        ctx.font = "italic 12px Noto Sans SC";
+        ctx.fillStyle = "#6b7280";
+        ctx.fillText("极简视角，让每一笔旅游支出合理透明。", 40, 350);
+      } else {
+        // 复古国潮
+        ctx.fillStyle = "#8b1e1e";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // 绘制金色边框
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+        ctx.fillStyle = "#fef3c7";
+        ctx.font = "bold 20px Noto Sans SC, sans-serif";
+        ctx.fillText(`🏯 ${userName} · ${destination}之行 🏯`, 30, 75);
+
+        ctx.font = "bold 28px Outfit, sans-serif";
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillText(`聪明指数: ${score}`, 40, 130);
+        
+        ctx.fillStyle = "#fff1f2";
+        ctx.font = "14px Noto Sans SC";
+        ctx.fillText(`出行预算: ¥${budget}`, 40, 185);
+        ctx.fillText(`实际耗资: ¥${actual}`, 40, 215);
+        ctx.fillText(`总计节余: ¥${saved}`, 40, 245);
+
+        ctx.fillStyle = "#d97706";
+        ctx.fillRect(40, 280, 270, 2);
+
+        ctx.fillStyle = "#fef3c7";
+        ctx.font = "bold 16px Noto Sans SC";
+        ctx.fillText(`敕封勋章: ${badge}`, 40, 320);
+        ctx.font = "italic 12px Noto Sans SC";
+        ctx.fillStyle = "#fca5a5";
+        ctx.fillText("国潮特色，反向消费，精打细算！", 40, 360);
+      }
+    }, 100);
+  };
+
+  // ==========================================
+  // 物价数据库本地查阅逻辑
+  // ==========================================
+  const handleDbSearch = (e) => {
+    e?.preventDefault();
+    const filtered = MOCK_MERCHANTS.filter(m => {
+      const destName = destination || "成都";
+      const destId = destName === "重庆" ? 2 : 1;
+      return m.destination_id === destId && m.name.includes(dbSearchQuery);
+    });
+    setDbResults(filtered.length ? filtered : MOCK_MERCHANTS.filter(m => m.destination_id === (destination === "重庆" ? 2 : 1)));
+  };
+
+  useEffect(() => {
+    handleDbSearch();
+  }, [destination, activeTab]);
+
+  return (
+    <div className="ambient-bg">
+      <div className="blob blob-1"></div>
+      <div className="blob blob-2"></div>
+      
+      {/* 手机外壳容器 */}
+      <div className="phone-wrapper">
+        <div className="phone-island"></div>
+        <div className="phone-screen">
+          
+          {/* 状态栏 */}
+          <div className="status-bar">
+            <span>21:45</span>
+            <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+              <span>5G</span>
+              <div style={{ width: '15px', height: '8px', border: '1px solid rgba(255,255,255,0.4)', borderRadius: '2px', padding: '1px' }}>
+                <div style={{ width: '100%', height: '100%', backgroundColor: 'rgba(255,255,255,0.8)' }}></div>
+              </div>
+            </div>
+          </div>
+          
+          {/* App 头部 */}
+          <div className="app-header">
+            <div className="app-title">
+              <span>🤖</span> TravelAgent
+            </div>
+            <div className="db-status">
+              <span className={`status-dot ${isBackendConnected ? 'active' : ''}`} style={{ backgroundColor: isBackendConnected ? '#10b981' : '#f59e0b' }}></span>
+              <span>{backendStatus}</span>
+            </div>
+          </div>
+
+          {/* 核心视口滚动区域 */}
+          <div className="app-content">
+            
+            {/* TAB 1: 智算脑（行前规划） */}
+            {activeTab === "planning" && (
+              <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card">
+                  <h3 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '12px', background: 'linear-gradient(135deg, #fff, var(--secondary))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                    行前预算与行程智算
+                  </h3>
+                  
+                  <div className="form-group">
+                    <label className="form-label">目的地</label>
+                    <select className="form-input" value={destination} onChange={(e) => setDestination(e.target.value)}>
+                      <option value="成都">成都 (川渝首期试点)</option>
+                      <option value="重庆">重庆 (川渝首期试点)</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">出行天数</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <button className="tag-btn" style={{ padding: '6px 14px', fontSize: '14px' }} onClick={() => setDays(Math.max(1, days-1))}>-</button>
+                      <span style={{ fontSize: '14px', fontWeight: '600' }}>{days} 天</span>
+                      <button className="tag-btn" style={{ padding: '6px 14px', fontSize: '14px' }} onClick={() => setDays(Math.min(10, days+1))}>+</button>
+                    </div>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">总预算 (元)</label>
+                    <input 
+                      type="number" 
+                      className="form-input" 
+                      value={totalBudget} 
+                      onChange={(e) => setTotalBudget(Number(e.target.value))} 
+                    />
+                    {totalBudget / days < 120 && (
+                      <span style={{ fontSize: '10px', color: 'var(--color-yellow)', marginTop: '4px' }}>
+                        ⚠️ 平均每天预算偏低，将开启极限穷游配置
+                      </span>
+                    )}
+                    {recommendedDestinations.length > 0 && (
+                      <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>💡 该预算推荐去处（点击快速切换）：</span>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '2px' }}>
+                          {recommendedDestinations.map(d => (
+                            <button
+                              key={d.id || d.name}
+                              onClick={() => setDestination(d.name)}
+                              className={`tag-btn ${destination === d.name ? 'active' : ''}`}
+                              style={{ 
+                                padding: '3px 8px', 
+                                fontSize: '11px', 
+                                minWidth: 'auto',
+                                borderRadius: '6px',
+                                border: destination === d.name ? '1px solid var(--primary)' : '1px solid rgba(255,255,255,0.1)'
+                              }}
+                            >
+                              {d.name} (日均¥{d.avg_daily_cost})
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">旅行偏好</label>
+                    <div className="tag-container">
+                      {[
+                        { key: "Budget", name: "极致穷游" },
+                        { key: "Comfort", name: "舒适出行" },
+                        { key: "Foodie", name: "美食饕餮" },
+                        { key: "Active", name: "特种兵游" }
+                      ].map(p => (
+                        <button 
+                          key={p.key} 
+                          className={`tag-btn ${preference === p.key ? 'active' : ''}`}
+                          onClick={() => setPreference(p.key)}
+                        >
+                          {p.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button className="btn-primary" style={{ marginTop: '12px' }} onClick={handleGeneratePlan} disabled={isGenerating}>
+                    {isGenerating ? "AI 正在生成精算方案..." : "一键 AI 智算行程"}
+                  </button>
+                </div>
+
+                {/* 行程生成结果展示 */}
+                {planGenerated && currentPlan && (
+                  <div className="glass-card animate-fade-in" style={{ borderColor: 'var(--primary)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <h4 style={{ fontSize: '14px', fontWeight: '700' }}>🗺️ 智能精算路线图</h4>
+                      <span style={{ fontSize: '10px', backgroundColor: 'rgba(139,92,246,0.1)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '10px' }}>
+                        可行评级: 高
+                      </span>
+                    </div>
+
+                    {/* 每日预算自动拆分可视化 */}
+                    <div style={{ fontSize: '11px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '10px', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '8px', marginBottom: '12px' }}>
+                      <div>🏠 住宿日预算: ¥{currentPlan.daily_budgets[0].lodging_budget}</div>
+                      <div>🍔 美食日预算: ¥{currentPlan.daily_budgets[0].food_budget}</div>
+                      <div>🚌 交通日预算: ¥{currentPlan.daily_budgets[0].travel_budget}</div>
+                      <div>🎟️ 门票日预算: ¥{currentPlan.daily_budgets[0].play_budget}</div>
+                    </div>
+
+                    {/* 每日 Tab */}
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', overflowX: 'auto' }}>
+                      {currentPlan.itinerary.map(item => (
+                        <button 
+                          key={item.day_number}
+                          className={`tag-btn ${selectedDayItinerary === item.day_number ? 'active' : ''}`}
+                          onClick={() => setSelectedDayItinerary(item.day_number)}
+                        >
+                          Day {item.day_number}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* 行程节点 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {currentPlan.itinerary
+                        .find(item => item.day_number === selectedDayItinerary)
+                        ?.activities.map((act, index) => (
+                          <div key={index} style={{ display: 'flex', gap: '10px', position: 'relative' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                              <div style={{ fontSize: '10px', fontWeight: 'bold', color: 'var(--secondary)' }}>{act.time}</div>
+                              <div style={{ width: '2px', flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', margin: '4px 0' }}></div>
+                            </div>
+                            <div style={{ flex: 1, padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '6px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '600' }}>
+                                <span>{act.title}</span>
+                                <span style={{ color: 'var(--color-yellow)' }}>¥{act.estimated_cost}</span>
+                              </div>
+                              <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px' }}>{act.description}</p>
+                              {act.purchase_url && (
+                                <a 
+                                  href={act.purchase_url} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer" 
+                                  style={{ 
+                                    display: 'inline-flex', 
+                                    alignItems: 'center', 
+                                    gap: '4px',
+                                    fontSize: '9px', 
+                                    color: 'var(--secondary)', 
+                                    marginTop: '6px',
+                                    textDecoration: 'none',
+                                    backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                                    padding: '2px 8px',
+                                    borderRadius: '10px',
+                                    border: '1px solid rgba(6, 182, 212, 0.2)'
+                                  }}
+                                >
+                                  🔗 预订购买直达
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: 控钱闸（行中风控及平替） */}
+            {activeTab === "monitoring" && (
+              <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {!currentPlan ? (
+                  <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+                    <div style={{ fontSize: '40px', marginBottom: '10px' }}>📭</div>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>暂无进行中的行程。请先去“智算脑”生成一个行程方案！</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* 实时分类预算条 */}
+                    <div className="glass-card">
+                      <h3 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '12px' }}>📊 行中预算实时控闸</h3>
+                      
+                      {[
+                        { key: "food", name: "🍔 餐饮美食", budget: currentPlan.daily_budgets[0].food_budget },
+                        { key: "lodging", name: "🏠 住宿酒店", budget: currentPlan.daily_budgets[0].lodging_budget },
+                        { key: "travel", name: "🚌 行程交通", budget: currentPlan.daily_budgets[0].travel_budget },
+                        { key: "play", name: "🎟️ 门票游玩", budget: currentPlan.daily_budgets[0].play_budget }
+                      ].map(cat => {
+                        const spent = expenses.filter(e => e.category === cat.key).reduce((sum, e) => sum + e.amount, 0);
+                        const ratio = Math.min(1.0, spent / cat.budget);
+                        let barColor = "var(--secondary)";
+                        if (ratio >= 1.0) barColor = "var(--color-red)";
+                        else if (ratio >= 0.8) barColor = "var(--color-yellow)";
+
+                        return (
+                          <div key={cat.key} style={{ marginBottom: '12px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                              <span>{cat.name}</span>
+                              <span style={{ fontWeight: '500' }}>¥{spent} / ¥{cat.budget}</span>
+                            </div>
+                            <div className="progress-bar-container">
+                              <div className="progress-bar-fill" style={{ width: `${ratio * 100}%`, backgroundColor: barColor }}></div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* 记账面板 */}
+                    <div className="glass-card">
+                      <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px' }}>💰 记录今日消费</h4>
+                      <form onSubmit={handleAddExpense} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <select 
+                            className="form-input" 
+                            style={{ width: '40%', padding: '8px' }}
+                            value={newExpense.category}
+                            onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value })}
+                          >
+                            <option value="food">🍔 餐饮</option>
+                            <option value="lodging">🏠 住宿</option>
+                            <option value="travel">🚌 交通</option>
+                            <option value="play">🎟️ 门票</option>
+                            <option value="other">预备金</option>
+                          </select>
+                          <input 
+                            type="number" 
+                            className="form-input" 
+                            placeholder="金额 (元)"
+                            value={newExpense.amount}
+                            onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
+                          />
+                        </div>
+                        <input 
+                          type="text" 
+                          className="form-input" 
+                          placeholder="备注 (如：特色抄手/地铁卡)" 
+                          value={newExpense.description}
+                          onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
+                        />
+                        <button type="submit" className="btn-primary" style={{ padding: '8px' }}>记一笔</button>
+                      </form>
+                    </div>
+
+                    {/* LBS平替推荐区 */}
+                    <div className="glass-card" style={{ border: '1px solid rgba(6, 182, 212, 0.2)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                        <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--secondary)' }}>🔍 周边性价比平替推荐</h4>
+                        <select 
+                          style={{ background: 'none', border: 'none', color: 'var(--secondary)', fontSize: '11px', outline: 'none' }}
+                          value={lbsCategory}
+                          onChange={(e) => {
+                            setLbsCategory(e.target.value);
+                            fetchLbsPingti(e.target.value);
+                          }}
+                        >
+                          <option value="food">筛选: 餐饮</option>
+                          <option value="lodging">筛选: 住宿</option>
+                          <option value="play">筛选: 游玩</option>
+                        </select>
+                      </div>
+
+                      {lbsLoading ? (
+                        <p style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center' }}>检索 LBS 地理数据中...</p>
+                      ) : pingtiList.length === 0 ? (
+                        <p style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center' }}>该范围内暂无平替数据，系统已自动同步云端物价。</p>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {pingtiList.map(item => (
+                            <div key={item.merchant_id} style={{ display: 'flex', gap: '10px', backgroundColor: 'rgba(255,255,255,0.02)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '600' }}>
+                                  <span>{item.name}</span>
+                                  <span style={{ color: 'var(--color-green)' }}>¥{item.price}/人</span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                                  <span>📍 距离您 {item.distance_meters}m | ⭐ {item.rating}</span>
+                                  <span style={{ color: 'var(--secondary)' }}>省了 ¥{item.saved_amount} (省 {Math.round(item.saved_percentage*100)}%)</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: 炫数盘（复盘与战报分享） */}
+            {activeTab === "report" && (
+              <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {!reportData ? (
+                  <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+                    <div style={{ fontSize: '40px', marginBottom: '10px' }}>📈</div>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>需要有记账数据和行程，才能自动计算聪明指数报告。</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* 聪明分值表盘 */}
+                    <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '12px' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', letterSpacing: '0.5px' }}>Z世代财务精算复盘</div>
+                      
+                      <div style={{ position: 'relative', width: '120px', height: '120px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                        {/* 圆环 SVG */}
+                        <svg width="120" height="120" viewBox="0 0 120 120" style={{ transform: 'rotate(-90deg)' }}>
+                          <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="8" />
+                          <circle 
+                            cx="60" 
+                            cy="60" 
+                            r="50" 
+                            fill="none" 
+                            stroke="url(#gradient-ring)" 
+                            strokeWidth="8" 
+                            strokeDasharray={2 * Math.PI * 50}
+                            strokeDashoffset={2 * Math.PI * 50 * (1 - reportData.smart_score / 100)}
+                            strokeLinecap="round"
+                          />
+                          <defs>
+                            <linearGradient id="gradient-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                              <stop offset="0%" stopColor="var(--primary)" />
+                              <stop offset="100%" stopColor="var(--secondary)" />
+                            </linearGradient>
+                          </defs>
+                        </svg>
+                        <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          <span style={{ fontSize: '28px', fontWeight: '800', color: '#fff' }}>{reportData.smart_score}</span>
+                          <span style={{ fontSize: '9px', color: 'var(--text-muted)' }}>聪明分值</span>
+                        </div>
+                      </div>
+
+                      <div style={{ backgroundColor: 'var(--primary-glow)', border: '1px solid var(--primary)', padding: '4px 14px', borderRadius: '30px', fontSize: '12px', fontWeight: '700', color: '#fff' }}>
+                        👑 {reportData.badge}
+                      </div>
+
+                      <p style={{ fontSize: '11px', color: 'var(--text-muted)', maxWidth: '85%' }}>
+                        您在{destination}的行程共计预算 ¥{reportData.total_budget}，实际花费 ¥{reportData.actual_spent}，省钱比例达 {Math.round(reportData.saving_ratio*100)}%！
+                      </p>
+                    </div>
+
+                    {/* SVG 柱状图复盘 */}
+                    <div className="glass-card">
+                      <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '12px' }}>📊 预算 vs 实际花费明细</h4>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {Object.entries(reportData.category_breakdown).map(([key, data]) => {
+                          const maxVal = Math.max(data.budget, data.spent, 100);
+                          const budgetWidth = (data.budget / maxVal) * 100;
+                          const spentWidth = (data.spent / maxVal) * 100;
+
+                          const catNames = { lodging: "住", food: "食", travel: "行", play: "游", other: "备" };
+
+                          return (
+                            <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '12px', width: '20px', textAlign: 'center', fontWeight: 'bold' }}>
+                                {catNames[key] || key}
+                              </span>
+                              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                {/* 预算条 */}
+                                <div style={{ height: '5px', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: '4px' }}>
+                                  <div style={{ width: `${budgetWidth}%`, height: '100%', backgroundColor: 'var(--text-muted)', borderRadius: '4px' }}></div>
+                                </div>
+                                {/* 实际消费条 */}
+                                <div style={{ height: '5px', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: '4px' }}>
+                                  <div style={{ width: `${spentWidth}%`, height: '100%', backgroundColor: data.spent > data.budget ? 'var(--color-red)' : 'var(--color-green)', borderRadius: '4px' }}></div>
+                                </div>
+                              </div>
+                              <span style={{ fontSize: '10px', width: '70px', textAlign: 'right', color: 'var(--text-muted)' }}>
+                                ¥{data.spent} / ¥{data.budget}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <button className="btn-primary" onClick={drawShareReport}>
+                      一键渲染社交战报海报
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* TAB 4: 个人中心与物价查阅 */}
+            {activeTab === "database" && (
+              <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '20px' }}>
+                    🦊
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: '15px', fontWeight: '700' }}>旅行者 - {userName}</h3>
+                    <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>Z世代买方中立俱乐部会员</p>
+                  </div>
+                </div>
+
+                {/* 个人出行历史 */}
+                <div className="glass-card">
+                  <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px' }}>📜 个人历史行程列表</h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ padding: '8px', backgroundColor: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600' }}>
+                        <span>重庆 3天自由行</span>
+                        <span style={{ color: 'var(--color-green)' }}>省 ¥80</span>
+                      </div>
+                      <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>预算: ¥1200 | 实际花费: ¥1120 | 聪明分: 96分</div>
+                    </div>
+                    <div style={{ padding: '8px', backgroundColor: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600' }}>
+                        <span>成都 2天吃货特工</span>
+                        <span style={{ color: 'var(--color-green)' }}>省 ¥45</span>
+                      </div>
+                      <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>预算: ¥800 | 实际花费: ¥755 | 聪明分: 88分</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 目的地微观物价查询 */}
+                <div className="glass-card">
+                  <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px' }}>🔍 目的地微观物价库查阅</h4>
+                  <form onSubmit={handleDbSearch} style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+                    <input 
+                      type="text" 
+                      className="form-input" 
+                      placeholder="搜索商户名或类型" 
+                      value={dbSearchQuery}
+                      onChange={(e) => setDbSearchQuery(e.target.value)}
+                    />
+                    <button type="submit" className="tag-btn" style={{ padding: '0 16px' }}>搜索</button>
+                  </form>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {dbResults.map(m => (
+                      <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--border)' }}>
+                        <div>
+                          <div style={{ fontSize: '12px', fontWeight: '600' }}>{m.name}</div>
+                          <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>类别: {m.category === "food" ? "餐饮" : m.category === "lodging" ? "住宿" : "游玩"} | ⭐ {m.rating}</div>
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--color-yellow)', fontWeight: 'bold' }}>
+                          ¥{m.price_level || m.price}/人
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </div>
+
+          {/* 底部导航 Tab */}
+          <div className="nav-bar">
+            <div className={`nav-item ${activeTab === 'planning' ? 'active' : ''}`} onClick={() => setActiveTab("planning")}>
+              <span className="nav-icon" style={{ fontSize: '20px' }}>🧠</span>
+              <span>智算脑</span>
+            </div>
+            <div className={`nav-item ${activeTab === 'monitoring' ? 'active' : ''}`} onClick={() => setActiveTab("monitoring")}>
+              <span className="nav-icon" style={{ fontSize: '20px' }}>🚧</span>
+              <span>控钱闸</span>
+            </div>
+            <div className={`nav-item ${activeTab === 'report' ? 'active' : ''}`} onClick={() => setActiveTab("report")}>
+              <span className="nav-icon" style={{ fontSize: '20px' }}>📊</span>
+              <span>炫数盘</span>
+            </div>
+            <div className={`nav-item ${activeTab === 'database' ? 'active' : ''}`} onClick={() => setActiveTab("database")}>
+              <span className="nav-icon" style={{ fontSize: '20px' }}>👤</span>
+              <span>物价库</span>
+            </div>
+          </div>
+
+          {/* 行中告警浮窗提示 */}
+          {alertState.visible && (
+            <div className="alert-overlay">
+              <div className={`alert-modal ${alertState.level}`}>
+                <div style={{ fontSize: '40px' }}>{alertState.level === 'red' ? '🚨' : '⚠️'}</div>
+                <h4 style={{ fontSize: '16px', fontWeight: 'bold', color: '#fff' }}>
+                  {alertState.level === 'red' ? '预算熔断警告' : '预算告警提示'}
+                </h4>
+                <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.8)', lineHeight: '1.6' }}>{alertState.message}</p>
+                <button 
+                  className="btn-primary" 
+                  style={{ background: '#333', boxShadow: 'none', padding: '8px 24px', fontSize: '12px', width: 'auto' }}
+                  onClick={() => setAlertState({ visible: false, level: "", message: "", category: "" })}
+                >
+                  我知道了，去寻找平替
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 战报海报分享弹窗 */}
+          {showShareModal && (
+            <div className="alert-overlay" style={{ zIndex: 1000 }}>
+              <div className="glass-card" style={{ width: '100%', maxWidth: '330px', display: 'flex', flexDirection: 'column', gap: '16px', backgroundColor: '#111218' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 'bold' }}>🎨 社交分享海报预览</span>
+                  <button style={{ border: 'none', background: 'none', color: '#666', fontSize: '16px', cursor: 'pointer' }} onClick={() => setShowShareModal(false)}>×</button>
+                </div>
+                
+                {/* 海报绘图 Canvas */}
+                <canvas 
+                  ref={canvasRef} 
+                  width="350" 
+                  height="450" 
+                  style={{ width: '100%', height: '320px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', backgroundColor: '#16171e' }}
+                />
+
+                <div style={{ display: 'flex', gap: '8px', fontSize: '10px' }}>
+                  <button 
+                    className={`tag-btn ${reportTheme === 'cyberpunk' ? 'active' : ''}`}
+                    onClick={() => { setReportTheme("cyberpunk"); setTimeout(drawShareReport, 10); }}
+                  >
+                    二次元像素
+                  </button>
+                  <button 
+                    className={`tag-btn ${reportTheme === 'minimalist' ? 'active' : ''}`}
+                    onClick={() => { setReportTheme("minimalist"); setTimeout(drawShareReport, 10); }}
+                  >
+                    极简财务
+                  </button>
+                  <button 
+                    className={`tag-btn ${reportTheme === 'national_style' ? 'active' : ''}`}
+                    onClick={() => { setReportTheme("national_style"); setTimeout(drawShareReport, 10); }}
+                  >
+                    复古国潮
+                  </button>
+                </div>
+
+                <button className="btn-primary" style={{ padding: '8px' }} onClick={() => {
+                  alert("海报已成功模拟保存至您的系统相册，并已自动复制分享文案！");
+                  setShowShareModal(false);
+                }}>
+                  💾 保存到相册并分享
+                </button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
