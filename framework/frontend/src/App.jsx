@@ -30,6 +30,16 @@ const MOCK_MERCHANTS = [
 
 const CATEGORY_LABELS = { food: "餐饮", lodging: "住宿", play: "游玩", travel: "交通", material: "研学物料" };
 
+const STUDY_CATEGORY_ICON = {
+  transport: "🚌", lodging: "🏠", food: "🍔", course: "🏫",
+  materials: "🎋", mentor: "🧑‍🏫", insurance: "🛡️", reserve: "🧰",
+};
+
+const CATEGORY_SHORT = {
+  lodging: "住", food: "食", travel: "行", play: "游", other: "备",
+  transport: "行", course: "课", materials: "料", mentor: "师", insurance: "险", reserve: "备",
+};
+
 export default function App() {
   // ==========================================
   // 系统基本状态
@@ -256,7 +266,13 @@ export default function App() {
     if (!newExpense.amount || isNaN(newExpense.amount)) return;
     
     const amountNum = Number(newExpense.amount);
-    
+
+    if (researchProject) {
+      runStudyAddExpense(amountNum);
+      setNewExpense({ ...newExpense, amount: "", description: "" });
+      return;
+    }
+
     if (isBackendConnected && currentPlan) {
       try {
         const res = await fetch(`${API_BASE_URL}/api/v1/expenses`, {
@@ -354,6 +370,39 @@ export default function App() {
     }
   };
 
+  const runStudyAddExpense = (amountNum) => {
+    const cat = researchProject.budget.items.find((i) => i.key === newExpense.category);
+    if (!cat) return;
+    const updated = [
+      ...expenses,
+      {
+        id: "study-exp-" + Date.now(),
+        category: cat.key,
+        amount: amountNum,
+        description: newExpense.description || `${cat.label} 支出`,
+      },
+    ];
+    setExpenses(updated);
+
+    const spent = updated.filter((e) => e.category === cat.key).reduce((s, e) => s + e.amount, 0);
+    const ratio = spent / cat.amount;
+    if (ratio >= 1.0) {
+      setAlertState({
+        visible: true,
+        level: "red",
+        message: `您的【${cat.label}】预算已超支！已花 ¥${spent.toFixed(0)} / 预算 ¥${cat.amount.toFixed(0)}，建议到「物价库」对比平价物料或调整方案。`,
+        category: cat.key,
+      });
+    } else if (ratio >= 0.8) {
+      setAlertState({
+        visible: true,
+        level: "yellow",
+        message: `注意！您的【${cat.label}】预算已使用 ${Math.round(ratio * 100)}%（¥${spent.toFixed(0)} / ¥${cat.amount.toFixed(0)}），请留意后续支出。`,
+        category: cat.key,
+      });
+    }
+  };
+
   // 4. LBS 平替推荐获取
   const fetchLbsPingti = async (cat) => {
     setLbsLoading(true);
@@ -401,10 +450,52 @@ export default function App() {
 
   // 5. 炫数盘财务复盘报告获取
   useEffect(() => {
-    if (activeTab === "report" && currentPlan) {
+    if (activeTab !== "report") return;
+    if (researchProject) {
+      buildStudyReport();
+    } else if (currentPlan) {
       fetchReport();
     }
-  }, [activeTab, expenses]);
+  }, [activeTab, expenses, researchProject]);
+
+  const buildStudyReport = () => {
+    const items = researchProject.budget.items;
+    const spentBy = (key) => expenses.filter((e) => e.category === key).reduce((s, e) => s + e.amount, 0);
+    const actual_spent = expenses.reduce((s, e) => s + e.amount, 0);
+    const total_budget = researchProject.budget.total_budget;
+    const saved_total = Math.max(0, total_budget - actual_spent);
+    const saving_ratio = total_budget > 0 ? saved_total / total_budget : 0;
+
+    let smart_score = 80;
+    if (actual_spent <= total_budget) {
+      smart_score += Math.round(saving_ratio * 100);
+    } else {
+      smart_score -= Math.round((actual_spent - total_budget) / total_budget * 100);
+    }
+    smart_score = Math.max(50, Math.min(100, smart_score));
+
+    let badge = "理性消费达人";
+    if (smart_score >= 95) badge = "神级省钱特工";
+    else if (smart_score >= 85) badge = "平替挖掘大师";
+    else if (smart_score >= 75) badge = "理性消费达人";
+    else badge = "糊涂出游者";
+
+    const category_breakdown = {};
+    items.forEach((it) => {
+      category_breakdown[it.key] = { budget: it.amount, spent: spentBy(it.key) };
+    });
+
+    setReportData({
+      plan_id: researchProject.project_id,
+      total_budget,
+      actual_spent,
+      saved_total,
+      saving_ratio,
+      smart_score,
+      badge,
+      category_breakdown,
+    });
+  };
 
   const fetchReport = async () => {
     if (isBackendConnected) {
@@ -521,7 +612,7 @@ export default function App() {
         // 标题
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 20px Noto Sans SC, sans-serif";
-        ctx.fillText(`${userName} 的 ${destination} 战报`, 30, 95);
+        ctx.fillText(`${userName} 的 ${researchProject?.destination || destination} 战报`, 30, 95);
 
         // 聪明值表盘
         ctx.beginPath();
@@ -614,7 +705,7 @@ export default function App() {
 
         ctx.fillStyle = "#fef3c7";
         ctx.font = "bold 20px Noto Sans SC, sans-serif";
-        ctx.fillText(`🏯 ${userName} · ${destination}之行 🏯`, 30, 75);
+        ctx.fillText(`🏯 ${userName} · ${researchProject?.destination || destination}之行 🏯`, 30, 75);
 
         ctx.font = "bold 28px Outfit, sans-serif";
         ctx.fillStyle = "#f59e0b";
@@ -655,6 +746,31 @@ export default function App() {
   useEffect(() => {
     handleDbSearch();
   }, [destination, activeTab]);
+
+  // 生成研学方案后，记账分类默认切换到研学预算科目
+  useEffect(() => {
+    if (!researchProject) return;
+    const keys = researchProject.budget.items.map((i) => i.key);
+    setNewExpense((prev) => (keys.includes(prev.category) ? prev : { ...prev, category: keys[0] }));
+  }, [researchProject]);
+
+  const budgetCategories = researchProject
+    ? researchProject.budget.items.map((it) => ({
+        key: it.key,
+        name: `${STUDY_CATEGORY_ICON[it.key] || "•"} ${it.label}`,
+        budget: it.amount,
+      }))
+    : currentPlan
+      ? [
+          { key: "food", name: "🍔 餐饮美食", budget: currentPlan.daily_budgets.reduce((s, d) => s + d.food_budget, 0) },
+          { key: "lodging", name: "🏠 住宿酒店", budget: currentPlan.daily_budgets.reduce((s, d) => s + d.lodging_budget, 0) },
+          { key: "travel", name: "🚌 行程交通", budget: currentPlan.daily_budgets.reduce((s, d) => s + d.travel_budget, 0) },
+          { key: "play", name: "🎟️ 门票游玩", budget: currentPlan.daily_budgets.reduce((s, d) => s + d.play_budget, 0) },
+          { key: "other", name: "🧰 备用金", budget: currentPlan.daily_budgets.reduce((s, d) => s + d.reserve_budget, 0) },
+        ]
+      : [];
+
+  const totalSpent = expenses.reduce((s, e) => s + e.amount, 0);
 
   return (
     <>
@@ -881,25 +997,44 @@ export default function App() {
             {/* TAB 2: 控钱闸（行中风控及平替） */}
             {activeTab === "monitoring" && (
               <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {!currentPlan ? (
+                {!currentPlan && !researchProject ? (
                   <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
                     <div style={{ fontSize: '40px', marginBottom: '10px' }}>📭</div>
-                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>暂无进行中的行程。请先去“智算脑”生成一个行程方案！</p>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>暂无进行中的方案。请先去「研学智算」生成一个研学方案！</p>
                   </div>
                 ) : (
                   <>
                     {/* 实时分类预算条 */}
                     <div className="glass-card">
-                      <h3 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '12px' }}>📊 行中预算实时控闸</h3>
-                      
-                      {[
-                        { key: "food", name: "🍔 餐饮美食", budget: currentPlan.daily_budgets[0].food_budget },
-                        { key: "lodging", name: "🏠 住宿酒店", budget: currentPlan.daily_budgets[0].lodging_budget },
-                        { key: "travel", name: "🚌 行程交通", budget: currentPlan.daily_budgets[0].travel_budget },
-                        { key: "play", name: "🎟️ 门票游玩", budget: currentPlan.daily_budgets[0].play_budget }
-                      ].map(cat => {
+                      <h3 style={{ fontSize: '14px', fontWeight: '700' }}>📊 行中预算实时控闸</h3>
+                      <p style={{ fontSize: '10px', color: 'var(--text-muted)', margin: '4px 0 12px' }}>
+                        {researchProject
+                          ? `${researchProject.destination} · ${researchProject.major} · ${researchProject.days} 天研学`
+                          : `${destination} 行程`}
+                      </p>
+
+                      {researchProject && (
+                        <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(139,92,246,0.12)', textAlign: 'center' }}>
+                            <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>团队总预算</div>
+                            <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--primary)' }}>¥{researchProject.budget.total_budget.toFixed(0)}</div>
+                          </div>
+                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(6,182,212,0.12)', textAlign: 'center' }}>
+                            <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>已记账</div>
+                            <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--secondary)' }}>¥{totalSpent.toFixed(0)}</div>
+                          </div>
+                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', textAlign: 'center' }}>
+                            <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>结余</div>
+                            <div style={{ fontSize: '14px', fontWeight: '700', color: totalSpent > researchProject.budget.total_budget ? 'var(--color-red)' : 'var(--color-green)' }}>
+                              ¥{(researchProject.budget.total_budget - totalSpent).toFixed(0)}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {budgetCategories.map(cat => {
                         const spent = expenses.filter(e => e.category === cat.key).reduce((sum, e) => sum + e.amount, 0);
-                        const ratio = Math.min(1.0, spent / cat.budget);
+                        const ratio = cat.budget > 0 ? Math.min(1.0, spent / cat.budget) : 0;
                         let barColor = "var(--secondary)";
                         if (ratio >= 1.0) barColor = "var(--color-red)";
                         else if (ratio >= 0.8) barColor = "var(--color-yellow)";
@@ -908,7 +1043,7 @@ export default function App() {
                           <div key={cat.key} style={{ marginBottom: '12px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
                               <span>{cat.name}</span>
-                              <span style={{ fontWeight: '500' }}>¥{spent} / ¥{cat.budget}</span>
+                              <span style={{ fontWeight: '500' }}>¥{spent.toFixed(0)} / ¥{cat.budget.toFixed(0)}</span>
                             </div>
                             <div className="progress-bar-container">
                               <div className="progress-bar-fill" style={{ width: `${ratio * 100}%`, backgroundColor: barColor }}></div>
@@ -925,15 +1060,13 @@ export default function App() {
                         <div style={{ display: 'flex', gap: '8px' }}>
                           <select 
                             className="form-input" 
-                            style={{ width: '40%', padding: '8px' }}
+                            style={{ width: '48%', padding: '8px' }}
                             value={newExpense.category}
                             onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value })}
                           >
-                            <option value="food">🍔 餐饮</option>
-                            <option value="lodging">🏠 住宿</option>
-                            <option value="travel">🚌 交通</option>
-                            <option value="play">🎟️ 门票</option>
-                            <option value="other">预备金</option>
+                            {budgetCategories.map((c) => (
+                              <option key={c.key} value={c.key}>{c.name}</option>
+                            ))}
                           </select>
                           <input 
                             type="number" 
@@ -954,7 +1087,8 @@ export default function App() {
                       </form>
                     </div>
 
-                    {/* LBS平替推荐区 */}
+                    {/* LBS平替推荐区（传统行程） */}
+                    {!researchProject && (
                     <div className="glass-card" style={{ border: '1px solid rgba(6, 182, 212, 0.2)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                         <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--secondary)' }}>🔍 周边性价比平替推荐</h4>
@@ -995,6 +1129,24 @@ export default function App() {
                         </div>
                       )}
                     </div>
+                    )}
+
+                    {researchProject && (
+                      <div className="glass-card" style={{ border: '1px solid rgba(6, 182, 212, 0.2)' }}>
+                        <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--secondary)', marginBottom: '10px' }}>🎋 研学物料采购参考</h4>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {MOCK_MERCHANTS.filter(m => m.category === 'material' && m.destination_id === (researchProject.destination === '重庆' ? 2 : 1)).map(m => (
+                            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: '12px', fontWeight: '600' }}>{m.name}</div>
+                                <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>📍 {m.address} | ⭐ {m.rating}</div>
+                              </div>
+                              <div style={{ fontSize: '12px', color: 'var(--color-yellow)', fontWeight: 'bold' }}>¥{m.price_level}/人</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -1003,10 +1155,51 @@ export default function App() {
             {/* TAB 3: 炫数盘（复盘与战报分享） */}
             {activeTab === "report" && (
               <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {!reportData ? (
+                {!currentPlan && !researchProject ? (
                   <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
                     <div style={{ fontSize: '40px', marginBottom: '10px' }}>📈</div>
-                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>需要有记账数据和行程，才能自动计算聪明指数报告。</p>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>请先在「研学智算」生成方案，记账后这里会自动计算聪明指数报告。</p>
+                  </div>
+                ) : researchProject && expenses.length === 0 ? (
+                  <>
+                    <div className="glass-card">
+                      <h3 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>🧾 研学预算总览</h3>
+                      <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(139,92,246,0.12)', textAlign: 'center' }}>
+                          <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>团队总预算</div>
+                          <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--primary)' }}>¥{researchProject.budget.total_budget.toFixed(0)}</div>
+                        </div>
+                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(6,182,212,0.12)', textAlign: 'center' }}>
+                          <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>人均预算</div>
+                          <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--secondary)' }}>¥{researchProject.budget.per_person.toFixed(0)}</div>
+                        </div>
+                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', textAlign: 'center' }}>
+                          <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>规模</div>
+                          <div style={{ fontSize: '13px', fontWeight: '700', marginTop: '3px' }}>{researchProject.people_count}生+{researchProject.teacher_count}师</div>
+                        </div>
+                      </div>
+                      <p style={{ fontSize: '10px', color: 'var(--text-muted)', lineHeight: '1.7' }}>
+                        尚未产生消费记录。到「控钱闸」记一笔后，这里会自动生成聪明分、预算复盘与战报海报。
+                      </p>
+                    </div>
+                    <div className="glass-card">
+                      <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '12px' }}>📊 预算构成（{researchProject.season}系数 {researchProject.budget.season_factor.toFixed(2)}）</h4>
+                      {researchProject.budget.items.map((it) => (
+                        <div key={it.key} style={{ marginBottom: '10px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '3px' }}>
+                            <span>{STUDY_CATEGORY_ICON[it.key] || "•"} {it.label}</span>
+                            <span style={{ color: 'var(--text-muted)' }}>¥{it.amount.toFixed(0)} · {(it.ratio * 100).toFixed(0)}%</span>
+                          </div>
+                          <div className="progress-bar-container" style={{ height: '5px' }}>
+                            <div className="progress-bar-fill" style={{ width: `${it.ratio * 100}%`, background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : !reportData ? (
+                  <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>正在计算复盘数据…</p>
                   </div>
                 ) : (
                   <>
@@ -1047,7 +1240,7 @@ export default function App() {
                       </div>
 
                       <p style={{ fontSize: '11px', color: 'var(--text-muted)', maxWidth: '85%' }}>
-                        您在{destination}的行程共计预算 ¥{reportData.total_budget}，实际花费 ¥{reportData.actual_spent}，省钱比例达 {Math.round(reportData.saving_ratio*100)}%！
+                        您在{researchProject?.destination || destination}的{researchProject ? "研学" : "行程"}共计预算 ¥{reportData.total_budget.toFixed(0)}，实际花费 ¥{reportData.actual_spent.toFixed(0)}，省钱比例达 {Math.round(reportData.saving_ratio*100)}%！
                       </p>
                     </div>
 
@@ -1060,7 +1253,7 @@ export default function App() {
                           const budgetWidth = (data.budget / maxVal) * 100;
                           const spentWidth = (data.spent / maxVal) * 100;
 
-                          const catNames = { lodging: "住", food: "食", travel: "行", play: "游", other: "备" };
+                          const catNames = CATEGORY_SHORT;
 
                           return (
                             <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1077,8 +1270,8 @@ export default function App() {
                                   <div style={{ width: `${spentWidth}%`, height: '100%', backgroundColor: data.spent > data.budget ? 'var(--color-red)' : 'var(--color-green)', borderRadius: '4px' }}></div>
                                 </div>
                               </div>
-                              <span style={{ fontSize: '10px', width: '70px', textAlign: 'right', color: 'var(--text-muted)' }}>
-                                ¥{data.spent} / ¥{data.budget}
+                              <span style={{ fontSize: '10px', width: '78px', textAlign: 'right', color: 'var(--text-muted)' }}>
+                                ¥{Number(data.spent).toFixed(0)} / ¥{Number(data.budget).toFixed(0)}
                               </span>
                             </div>
                           );
@@ -1199,7 +1392,7 @@ export default function App() {
                   style={{ background: '#333', boxShadow: 'none', padding: '8px 24px', fontSize: '12px', width: 'auto' }}
                   onClick={() => setAlertState({ visible: false, level: "", message: "", category: "" })}
                 >
-                  我知道了，去寻找平替
+                  我知道了
                 </button>
               </div>
             </div>
