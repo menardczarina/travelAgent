@@ -15,11 +15,20 @@ const MOCK_MERCHANTS = [
   { id: "cd1", destination_id: 1, name: "大慈寺背包客青年旅舍", category: "lodging", price_level: 68.0, address: "大慈寺旁", lat: 30.6550, lng: 104.0680, rating: 4.6, is_pingti: true, normal_name: "春熙路豪华五星级大酒店", normal_price: 450.0 },
   { id: "cd2", destination_id: 1, name: "奎星楼街老街坊抄手面馆", category: "food", price_level: 18.0, address: "奎星楼街老巷", lat: 30.6620, lng: 104.0580, rating: 4.8, is_pingti: true, normal_name: "景区网红高价大牌川菜馆", normal_price: 150.0 },
   { id: "cd3", destination_id: 1, name: "人民公园鹤鸣茶社体验", category: "play", price_level: 25.0, address: "人民公园内", lat: 30.6520, lng: 104.0530, rating: 4.7, is_pingti: true, normal_name: "网红高价剧场门票", normal_price: 180.0 },
+  // 成都 · 研学物料
+  { id: "cd4", destination_id: 1, name: "青神竹编材料包（竹丝/篾条/竹编底胚）", category: "material", price_level: 35.0, address: "青神国际竹艺城", lat: 30.6600, lng: 104.0640, rating: 4.9, is_pingti: false },
+  { id: "cd5", destination_id: 1, name: "苗族蜡染材料包（蓝靛染料/蜂蜡/白坯布）", category: "material", price_level: 42.0, address: "青神非遗工坊", lat: 30.6590, lng: 104.0650, rating: 4.8, is_pingti: false },
+  { id: "cd6", destination_id: 1, name: "植物扎染材料包（板蓝根染料/棉方巾）", category: "material", price_level: 26.0, address: "道明竹艺村", lat: 30.6610, lng: 104.0620, rating: 4.7, is_pingti: false },
   // 重庆
   { id: "cq1", destination_id: 2, name: "洪崖洞时光太空舱青年旅社", category: "lodging", price_level: 58.0, address: "洪崖洞旁崖壁老街", lat: 29.5610, lng: 106.5770, rating: 4.5, is_pingti: true, normal_name: "解放碑高端江景酒店", normal_price: 550.0 },
   { id: "cq2", destination_id: 2, name: "防空洞市井小火锅", category: "food", price_level: 48.0, address: "临江支路防空洞内", lat: 29.5590, lng: 106.5720, rating: 4.7, is_pingti: true, normal_name: "景区网红排队九宫格火锅", normal_price: 160.0 },
-  { id: "cq3", destination_id: 2, name: "山城巷老太婆豌杂面", category: "food", price_level: 12.0, address: "山城巷口", lat: 29.5620, lng: 106.5780, rating: 4.9, is_pingti: true, normal_name: "景区网红排队九宫格火锅", normal_price: 160.0 }
+  { id: "cq3", destination_id: 2, name: "山城巷老太婆豌杂面", category: "food", price_level: 12.0, address: "山城巷口", lat: 29.5620, lng: 106.5780, rating: 4.9, is_pingti: true, normal_name: "景区网红排队九宫格火锅", normal_price: 160.0 },
+  // 重庆 · 研学物料
+  { id: "cq4", destination_id: 2, name: "荣昌陶制作材料包（陶泥/釉料/拉坯工具）", category: "material", price_level: 40.0, address: "荣昌安陶小镇", lat: 29.5600, lng: 106.5750, rating: 4.8, is_pingti: false },
+  { id: "cq5", destination_id: 2, name: "梁平木版年画拓印材料包", category: "material", price_level: 22.0, address: "梁平非遗展销点", lat: 29.5580, lng: 106.5800, rating: 4.6, is_pingti: false }
 ];
+
+const CATEGORY_LABELS = { food: "餐饮", lodging: "住宿", play: "游玩", travel: "交通", material: "研学物料" };
 
 export default function App() {
   // ==========================================
@@ -83,6 +92,9 @@ export default function App() {
 
   useEffect(() => {
     checkBackendConnection();
+    // 服务重启后无需刷新页面即可恢复在线状态
+    const timer = setInterval(checkBackendConnection, 15000);
+    return () => clearInterval(timer);
   }, []);
 
   const checkBackendConnection = async () => {
@@ -1135,7 +1147,7 @@ export default function App() {
                       <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--border)' }}>
                         <div>
                           <div style={{ fontSize: '12px', fontWeight: '600' }}>{m.name}</div>
-                          <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>类别: {m.category === "food" ? "餐饮" : m.category === "lodging" ? "住宿" : "游玩"} | ⭐ {m.rating}</div>
+                          <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>类别: {CATEGORY_LABELS[m.category] || "其他"} | ⭐ {m.rating}</div>
                         </div>
                         <div style={{ fontSize: '12px', color: 'var(--color-yellow)', fontWeight: 'bold' }}>
                           ¥{m.price_level || m.price}/人

@@ -107,7 +107,7 @@ export default function MaterialsStudio({ apiBase, project, onBackToResearch }) 
       const data = await res.json();
       setMaterials(data.materials);
     } catch (err) {
-      setError(err.message || '生成失败，请确认后端已启动');
+      setError(err instanceof TypeError ? '连不上本地后端服务（端口 8000），请先启动后端再重试' : (err.message || '生成失败'));
     } finally {
       setLoading(false);
     }

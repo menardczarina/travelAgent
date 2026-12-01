@@ -63,7 +63,7 @@ export default function ResearchPlanner({ apiBase, project, onProjectChange, onO
       setSelectedDay(1);
       onProjectChange(data);
     } catch (err) {
-      setError(err.message || '网络异常，请确认后端已启动');
+      setError(err instanceof TypeError ? '连不上本地后端服务（端口 8000），请先启动后端再重试' : (err.message || '生成失败'));
     } finally {
       setLoading(false);
     }
@@ -82,8 +82,8 @@ export default function ResearchPlanner({ apiBase, project, onProjectChange, onO
         <div className="form-group">
           <label className="form-label">目的地</label>
           <select className="form-input" value={destination} onChange={(e) => setDestination(e.target.value)}>
-            <option value="成都">成都 · 青神竹编研学带</option>
-            <option value="重庆">重庆 · 山城文旅研学带</option>
+            <option value="成都">成都 · 青神竹编研学</option>
+            <option value="重庆">重庆 · 山城非遗研学</option>
           </select>
         </div>
 
