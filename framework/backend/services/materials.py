@@ -1,5 +1,6 @@
 import html
 from typing import Any, Dict, Tuple
+from .qr_data import QR_DATA_URI
 
 GREEN = "#0F3D2E"
 BAMBOO = "#4DA167"
@@ -284,8 +285,8 @@ def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]
 
   <g transform="translate(90,1090)">
     <rect width="220" height="220" rx="16" fill="{CREAM}"/>
-    <text x="52" y="100" font-size="74" fill="{GREEN}" font-family="sans-serif">⌗</text>
-    <text x="34" y="196" font-size="20" fill="{GREEN}" font-family="sans-serif">扫码咨询报名</text>
+    <image href="{QR_DATA_URI}" x="21" y="8" width="178" height="178" preserveAspectRatio="xMidYMid meet"/>
+    <text x="110" y="211" font-size="19" fill="{GREEN}" font-family="sans-serif" text-anchor="middle">扫码咨询报名</text>
   </g>
   <text x="350" y="1160" font-family="sans-serif" font-size="40" fill="url(#gold)" font-weight="700">以专业之名，赴一场职业之约</text>
   <text x="350" y="1216" font-family="sans-serif" font-size="26" fill="#A7BDB0">扫码获取完整研学手册与行程方案</text>

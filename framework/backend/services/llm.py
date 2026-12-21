@@ -48,7 +48,7 @@ def get_mock_itinerary(destination: str, days: int, daily_budgets: List[Dict[str
                 "time": "09:30",
                 "title": att1,
                 "estimated_cost": round(play_b * 0.6, 2),
-                "description": f"Z世代特惠门票游玩，体验{destination}的核心地标风貌。",
+                "description": f"特惠门票游玩，体验{destination}的核心地标风貌。",
                 "purchase_url": f"https://touch.qunar.com/hotel/list?city={destination}&keyword={att1}"
             },
             {

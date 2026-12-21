@@ -98,6 +98,23 @@ class ExpenseResponse(BaseModel):
     alert_level: str
     alert_message: str
 
+class ExpenseUpdate(BaseModel):
+    amount: Optional[float] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+
+class ExpenseOut(BaseModel):
+    id: str
+    plan_id: str
+    day_number: int
+    category: str
+    amount: float
+    description: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 # ==========================================
 # LBS Pingti Schemas
 # ==========================================

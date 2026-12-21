@@ -2,6 +2,7 @@
 // 研学物料生成器（迁移自 services/materials.py）
 // 4 种物料：研学手册(HTML) / 短视频脚本(MD) / 海报(SVG) / 文创(SVG)
 // ==========================================
+import { QR_DATA_URI } from './qrData';
 
 const GREEN = '#0F3D2E';
 const BAMBOO = '#4DA167';
@@ -192,8 +193,8 @@ function buildPosterSvg(project) {
   <text x="90" y="960" font-family="sans-serif" font-size="34" fill="${CREAM}">真实岗位 · 专业调研 · 硬核技能 · 成果可带走</text>
   <text x="90" y="1018" font-family="sans-serif" font-size="26" fill="#A7BDB0">AI 工具实操 / 短视频创作 / 文创原型设计，全部进手册</text>
   <g transform="translate(90,1090)"><rect width="220" height="220" rx="16" fill="${CREAM}"/>
-    <text x="52" y="100" font-size="74" fill="${GREEN}" font-family="sans-serif">⌗</text>
-    <text x="34" y="196" font-size="20" fill="${GREEN}" font-family="sans-serif">扫码咨询报名</text></g>
+    <image href="${QR_DATA_URI}" x="21" y="8" width="178" height="178" preserveAspectRatio="xMidYMid meet"/>
+    <text x="110" y="211" font-size="19" fill="${GREEN}" font-family="sans-serif" text-anchor="middle">扫码咨询报名</text></g>
   <text x="350" y="1160" font-family="sans-serif" font-size="40" fill="url(#gold)" font-weight="700">以专业之名，赴一场职业之约</text>
   <text x="350" y="1216" font-family="sans-serif" font-size="26" fill="#A7BDB0">扫码获取完整研学手册与行程方案</text>
   <text x="90" y="1380" font-family="sans-serif" font-size="22" fill="#7E968A">TravelAgent × 文化与管理学院 · 赛前准备材料</text>

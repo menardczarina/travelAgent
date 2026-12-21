@@ -16,7 +16,8 @@ from models import User, Destination, Merchant, TravelPlan, DailyBudget, Expense
 from schemas import (
     UserCreate, UserOut, DestinationOut, PlanCreate, PlanGenerateResponse, DailyBudgetOut,
     ExpenseCreate, ExpenseResponse, PingtiResponse, PingtiResponseItem, PlanReportResponse, CategoryReportItem,
-    ResearchPlanCreate, ResearchPlanOut, MaterialGenerateRequest, MaterialOut, MaterialListOut
+    ResearchPlanCreate, ResearchPlanOut, MaterialGenerateRequest, MaterialOut, MaterialListOut,
+    ExpenseUpdate, ExpenseOut
 )
 from services.lbs import get_pingti_recommendations
 from services.llm import generate_itinerary_with_llm
@@ -26,7 +27,7 @@ from services.materials import BUILDERS, MATERIAL_TITLES, MATERIAL_TYPES
 # 初始化 FastAPI 应用
 app = FastAPI(
     title="TravelAgent 旅途智能体 API",
-    description="专为 Z 世代打造的“旅游+财务”双专业级 AI 管家系统 API",
+    description="面向旅游与财务双专业的 AI 管家系统 API",
     version="1.0.0"
 )
 
@@ -331,6 +332,40 @@ def create_expense(expense_in: ExpenseCreate, db: Session = Depends(get_db)):
         alert_level=alert_level,
         alert_message=alert_message
     )
+
+# 3.1 查询记账流水（可按方案筛选）
+@app.get("/api/v1/expenses", response_model=List[ExpenseOut])
+def list_expenses(plan_id: str = None, db: Session = Depends(get_db)):
+    query = db.query(Expense)
+    if plan_id:
+        query = query.filter(Expense.plan_id == plan_id)
+    return query.order_by(Expense.created_at).all()
+
+# 3.2 修改单笔记账（金额 / 备注 / 分类）
+@app.put("/api/v1/expenses/{expense_id}", response_model=ExpenseOut)
+def update_expense(expense_id: str, expense_in: ExpenseUpdate, db: Session = Depends(get_db)):
+    expense = db.query(Expense).filter(Expense.id == expense_id).first()
+    if not expense:
+        raise HTTPException(status_code=404, detail="Expense not found")
+    if expense_in.amount is not None:
+        expense.amount = expense_in.amount
+    if expense_in.description is not None:
+        expense.description = expense_in.description
+    if expense_in.category is not None:
+        expense.category = expense_in.category
+    db.commit()
+    db.refresh(expense)
+    return expense
+
+# 3.3 撤回单笔记账
+@app.delete("/api/v1/expenses/{expense_id}")
+def delete_expense(expense_id: str, db: Session = Depends(get_db)):
+    expense = db.query(Expense).filter(Expense.id == expense_id).first()
+    if not expense:
+        raise HTTPException(status_code=404, detail="Expense not found")
+    db.delete(expense)
+    db.commit()
+    return {"ok": True, "deleted_id": expense_id}
 
 # 4. 获取 LBS 实时平替列表
 @app.get("/api/v1/merchants/pingti", response_model=PingtiResponse)

@@ -346,6 +346,22 @@ body {
   box-shadow: 0 0 0 1px var(--primary-glow);
 }
 
+/* 原生下拉选择：深色面板 + 高对比文字，解决白底白字看不清的问题。
+   不覆盖 :hover / :checked 背景，保留系统默认的蓝色高亮。 */
+select {
+  color-scheme: dark;
+}
+select option {
+  background-color: #1b1d28;
+  color: #f3f4f6;
+  font-size: 13px;
+  padding: 6px 8px;
+}
+/* 内联样式的下拉（如平替筛选）也保证选项可读 */
+select option:disabled {
+  color: #9ca3af;
+}
+
 /* Tags selection styling */
 .tag-container {
   display: flex;
@@ -356,12 +372,18 @@ body {
 .tag-btn {
   padding: 6px 12px;
   border-radius: 30px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background-color: rgba(255, 255, 255, 0.03);
-  color: var(--text-muted);
+  /* 提高未选中态对比度，保证各类标签/选项看得清楚 */
+  color: #e5e7eb;
   font-size: 11px;
   cursor: pointer;
   transition: all 0.2s;
+}
+
+.tag-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .tag-btn.active {

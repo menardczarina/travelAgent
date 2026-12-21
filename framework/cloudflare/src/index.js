@@ -207,6 +207,35 @@ export default {
         });
       }
 
+      // 3.1 查询记账流水（可按方案筛选）
+      if (path === '/api/v1/expenses' && method === 'GET') {
+        const planId = url.searchParams.get('plan_id');
+        const stmt = planId
+          ? env.DB.prepare('SELECT * FROM expenses WHERE plan_id = ? ORDER BY created_at').bind(planId)
+          : env.DB.prepare('SELECT * FROM expenses ORDER BY created_at');
+        const { results } = await stmt.all();
+        return json(results);
+      }
+
+      // 3.2 修改单笔记账 / 3.3 撤回单笔记账
+      const expMatch = path.match(/^\/api\/v1\/expenses\/([^/]+)$/);
+      if (expMatch && (method === 'PUT' || method === 'DELETE')) {
+        const id = decodeURIComponent(expMatch[1]);
+        const item = await env.DB.prepare('SELECT * FROM expenses WHERE id = ?').bind(id).first();
+        if (!item) return notFound('Expense not found');
+        if (method === 'DELETE') {
+          await env.DB.prepare('DELETE FROM expenses WHERE id = ?').bind(id).run();
+          return json({ ok: true, deleted_id: id });
+        }
+        const body = await request.json();
+        const amount = body.amount !== undefined && body.amount !== null && body.amount !== '' ? Number(body.amount) : item.amount;
+        const description = body.description !== undefined ? body.description : item.description;
+        const category = body.category !== undefined ? body.category : item.category;
+        await env.DB.prepare('UPDATE expenses SET amount = ?, description = ?, category = ? WHERE id = ?')
+          .bind(amount, description, category, id).run();
+        return json({ ...item, amount, description, category });
+      }
+
       // 4. LBS 平替推荐
       if (path === '/api/v1/merchants/pingti' && method === 'GET') {
         const lat = Number(url.searchParams.get('lat')) || 0;

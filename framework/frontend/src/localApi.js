@@ -155,6 +155,37 @@ async function handleApi(url, method, body) {
     return jsonResponse({ expense_id: expenseId, category_budget: limit, category_spent: spent, alert_triggered: triggered, alert_level: level, alert_message: message });
   }
 
+  // 查询记账流水（按方案）
+  if (path === '/api/v1/expenses' && method === 'GET') {
+    const planId = url.searchParams.get('plan_id');
+    let list = db.expenses.map((e) => ({ ...e }));
+    if (planId) list = list.filter((e) => e.plan_id === planId);
+    return jsonResponse(list);
+  }
+
+  // 修改单笔记账（金额 / 备注 / 分类）
+  const expPut = path.match(/^\/api\/v1\/expenses\/([^/]+)$/);
+  if (expPut && method === 'PUT') {
+    const id = decodeURIComponent(expPut[1]);
+    const item = db.expenses.find((e) => e.id === id);
+    if (!item) return jsonResponse({ detail: 'Expense not found' }, 404);
+    if (body.amount !== undefined && body.amount !== null && body.amount !== '') item.amount = Number(body.amount);
+    if (body.description !== undefined) item.description = body.description;
+    if (body.category !== undefined) item.category = body.category;
+    saveDB(db);
+    return jsonResponse({ ...item });
+  }
+
+  // 撤回单笔记账
+  if (expPut && method === 'DELETE') {
+    const id = decodeURIComponent(expPut[1]);
+    const idx = db.expenses.findIndex((e) => e.id === id);
+    if (idx === -1) return jsonResponse({ detail: 'Expense not found' }, 404);
+    db.expenses.splice(idx, 1);
+    saveDB(db);
+    return jsonResponse({ ok: true, deleted_id: id });
+  }
+
   // 平替推荐
   if (path === '/api/v1/merchants/pingti' && method === 'GET') {
     const lat = Number(url.searchParams.get('lat')) || 0;

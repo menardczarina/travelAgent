@@ -1,6 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ResearchPlanner from './ResearchPlanner';
 import MaterialsStudio from './MaterialsStudio';
+import { QR_DATA_URI } from './qrData';
+
+// 微信二维码图片（内联 data URI，供社交战报 Canvas 绘制，避免跨域污染画布）
+let _qrImage = null;
+function getQrImage() {
+  if (!_qrImage) {
+    _qrImage = new Image();
+    _qrImage.src = QR_DATA_URI;
+  }
+  return _qrImage;
+}
 
 // ==========================================
 // 默认静态 Mock 数据 (API未连接时的备用方案)
@@ -71,7 +82,12 @@ export default function App() {
   // ==========================================
   const [expenses, setExpenses] = useState([]);
   const [newExpense, setNewExpense] = useState({ category: "food", amount: "", description: "" });
-  
+
+  // 记账明细：展开的分类、正在编辑的记账及表单
+  const [expandedCategory, setExpandedCategory] = useState(null);
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+  const [editExpenseForm, setEditExpenseForm] = useState({ amount: "", description: "" });
+
   // 告警弹窗状态
   const [alertState, setAlertState] = useState({ visible: false, level: "", message: "", category: "" });
   
@@ -404,6 +420,45 @@ export default function App() {
     }
   };
 
+  // 3.1 撤回一笔记账（记错时可撤销，同步后端/本地数据层）
+  const handleDeleteExpense = async (id) => {
+    if (!String(id).startsWith("mock-") && !String(id).startsWith("study-")) {
+      try {
+        await fetch(`${API_BASE_URL}/api/v1/expenses/${encodeURIComponent(id)}`, { method: "DELETE" });
+      } catch (err) {
+        console.warn("撤回记账同步失败，仅更新本地视图", err);
+      }
+    }
+    setExpenses((prev) => prev.filter((e) => e.id !== id));
+    if (editingExpenseId === id) setEditingExpenseId(null);
+  };
+
+  // 3.2 保存单笔记账修改（金额 / 备注）
+  const handleSaveExpense = async (id) => {
+    const amount = Number(editExpenseForm.amount);
+    if (editExpenseForm.amount === "" || isNaN(amount) || amount < 0) return;
+    const description = editExpenseForm.description;
+    if (!String(id).startsWith("mock-") && !String(id).startsWith("study-")) {
+      try {
+        await fetch(`${API_BASE_URL}/api/v1/expenses/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ amount, description }),
+        });
+      } catch (err) {
+        console.warn("修改记账同步失败，仅更新本地视图", err);
+      }
+    }
+    setExpenses((prev) => prev.map((e) => (e.id === id ? { ...e, amount, description } : e)));
+    setEditingExpenseId(null);
+  };
+
+  // 3.3 进入编辑态
+  const startEditExpense = (exp) => {
+    setEditingExpenseId(exp.id);
+    setEditExpenseForm({ amount: String(exp.amount), description: exp.description || "" });
+  };
+
   // 4. LBS 平替推荐获取
   const fetchLbsPingti = async (cat) => {
     setLbsLoading(true);
@@ -656,14 +711,18 @@ export default function App() {
         ctx.font = "bold 16px Noto Sans SC";
         ctx.fillText(`成功省下: ¥${saved}`, 50, 390);
 
-        // 二维码区域
+        // 二维码区域（真实微信二维码）
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(240, 310, 80, 80);
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(245, 315, 70, 70); // 假二维码
+        ctx.fillRect(228, 296, 104, 104);
+        const qr = getQrImage();
+        const paintQr = () => {
+          try { ctx.drawImage(qr, 232, 300, 96, 96); } catch (err) { /* 图片未就绪时忽略 */ }
+        };
+        if (qr.complete && qr.naturalWidth) paintQr();
+        else qr.addEventListener("load", paintQr, { once: true });
         ctx.fillStyle = "#9ca3af";
         ctx.font = "9px Noto Sans SC";
-        ctx.fillText("扫码测测你的省钱指数", 230, 405);
+        ctx.fillText("扫码测测你的省钱指数", 222, 418);
       } else if (reportTheme === "minimalist") {
         // 极简财务
         ctx.fillStyle = "#ffffff";
@@ -1013,6 +1072,9 @@ export default function App() {
                           ? `${researchProject.destination} · ${researchProject.major} · ${researchProject.days} 天研学`
                           : `${destination} 行程`}
                       </p>
+                      <p style={{ fontSize: '10px', color: 'var(--secondary)', margin: '-6px 0 12px' }}>
+                        点击任一分类可查看每一笔明细，并可修改金额或撤回记错的账
+                      </p>
 
                       {researchProject && (
                         <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
@@ -1034,21 +1096,70 @@ export default function App() {
                       )}
 
                       {budgetCategories.map(cat => {
-                        const spent = expenses.filter(e => e.category === cat.key).reduce((sum, e) => sum + e.amount, 0);
+                        const catExpenses = expenses.filter(e => e.category === cat.key);
+                        const spent = catExpenses.reduce((sum, e) => sum + e.amount, 0);
                         const ratio = cat.budget > 0 ? Math.min(1.0, spent / cat.budget) : 0;
                         let barColor = "var(--secondary)";
                         if (ratio >= 1.0) barColor = "var(--color-red)";
                         else if (ratio >= 0.8) barColor = "var(--color-yellow)";
+                        const isOpen = expandedCategory === cat.key;
 
                         return (
                           <div key={cat.key} style={{ marginBottom: '12px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                              <span>{cat.name}</span>
+                            <div
+                              onClick={() => setExpandedCategory(isOpen ? null : cat.key)}
+                              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', cursor: 'pointer', padding: '2px 0' }}
+                            >
+                              <span>
+                                {cat.name}
+                                <span style={{ fontSize: '10px', color: 'var(--text-muted)', marginLeft: '6px' }}>
+                                  {catExpenses.length ? `${catExpenses.length} 笔 ${isOpen ? '▴' : '▾'}` : ''}
+                                </span>
+                              </span>
                               <span style={{ fontWeight: '500' }}>¥{spent.toFixed(0)} / ¥{cat.budget.toFixed(0)}</span>
                             </div>
                             <div className="progress-bar-container">
                               <div className="progress-bar-fill" style={{ width: `${ratio * 100}%`, backgroundColor: barColor }}></div>
                             </div>
+
+                            {/* 展开后逐笔显示该分类的记账明细，支持修改与撤回 */}
+                            {isOpen && (
+                              <div style={{ marginTop: '8px', padding: '8px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '6px' }}>每一笔具体开销</div>
+                                {catExpenses.length === 0 ? (
+                                  <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>该分类暂无记账记录</p>
+                                ) : catExpenses.map(exp => (
+                                  <div key={exp.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 0', borderTop: '1px solid var(--border)' }}>
+                                    {editingExpenseId === exp.id ? (
+                                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+                                        <input type="number" className="form-input" style={{ width: '76px', padding: '5px' }} value={editExpenseForm.amount}
+                                          onChange={(e) => setEditExpenseForm({ ...editExpenseForm, amount: e.target.value })} />
+                                        <input type="text" className="form-input" style={{ flex: 1, minWidth: '86px', padding: '5px' }} placeholder="备注" value={editExpenseForm.description}
+                                          onChange={(e) => setEditExpenseForm({ ...editExpenseForm, description: e.target.value })} />
+                                        <button type="button" className="tag-btn" style={{ padding: '4px 9px', fontSize: '10px' }} onClick={() => handleSaveExpense(exp.id)}>保存</button>
+                                        <button type="button" className="tag-btn" style={{ padding: '4px 9px', fontSize: '10px' }} onClick={() => setEditingExpenseId(null)}>取消</button>
+                                      </div>
+                                    ) : (
+                                      <>
+                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                          <div style={{ fontSize: '11px', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                            {exp.description || cat.name}
+                                          </div>
+                                          {exp.created_at && (
+                                            <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                              {new Date(exp.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                                            </div>
+                                          )}
+                                        </div>
+                                        <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-yellow)', whiteSpace: 'nowrap' }}>¥{Number(exp.amount).toFixed(0)}</span>
+                                        <button type="button" className="tag-btn" style={{ padding: '3px 8px', fontSize: '10px' }} onClick={() => startEditExpense(exp)}>修改</button>
+                                        <button type="button" className="tag-btn" style={{ padding: '3px 8px', fontSize: '10px' }} onClick={() => handleDeleteExpense(exp.id)}>撤回</button>
+                                      </>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -1206,7 +1317,7 @@ export default function App() {
                   <>
                     {/* 聪明分值表盘 */}
                     <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '12px' }}>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', letterSpacing: '0.5px' }}>Z世代财务精算复盘</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', letterSpacing: '0.5px' }}>财务精算复盘</div>
                       
                       <div style={{ position: 'relative', width: '120px', height: '120px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                         {/* 圆环 SVG */}
@@ -1297,7 +1408,7 @@ export default function App() {
                   </div>
                   <div>
                     <h3 style={{ fontSize: '15px', fontWeight: '700' }}>旅行者 - {userName}</h3>
-                    <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>Z世代买方中立俱乐部会员</p>
+                    <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>买方中立俱乐部会员</p>
                   </div>
                 </div>
 
