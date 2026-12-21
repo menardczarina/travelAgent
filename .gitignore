@@ -240,5 +240,4 @@ framework/frontend/dist/
 framework/cloudflare/node_modules/
 
 
-# GitHub Actions workflow需PAT workflow权限，暂由网页手动添加
-.github/workflows/deploy-pages.yml
+# GitHub Actions 自动构建并部署到 GitHub Pages
