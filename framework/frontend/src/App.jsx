@@ -98,7 +98,8 @@ export default function App() {
   // ==========================================
   // API 连接探针与自动降级检查
   // ==========================================
-  const API_BASE_URL = "http://127.0.0.1:8000";
+  // 部署到 Cloudflare 后 API 与前端同域，使用相对路径；本地开发由 vite proxy 转发到 8000
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
   useEffect(() => {
     checkBackendConnection();
@@ -109,11 +110,11 @@ export default function App() {
 
   const checkBackendConnection = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/`);
+      const res = await fetch(`${API_BASE_URL}/api`);
       if (res.ok) {
         const data = await res.json();
         setIsBackendConnected(true);
-        setBackendStatus(data.database_fallback || "已连接 API");
+        setBackendStatus(data.database_fallback || data.message || "已连接 API");
       } else {
         throw new Error("API not ok");
       }

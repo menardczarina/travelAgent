@@ -218,8 +218,9 @@ __marimo__/
 *.db
 datas/
 
-# Node.js dependencies (committed intentionally)
-# node_modules/
+# Node.js dependencies (不再纳入版本控制)
+node_modules/
+**/node_modules/
 
 # Python cache
 __pycache__/
@@ -233,3 +234,11 @@ framework/frontend/dist/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Cloudflare Workers 本地状态
+.wrangler/
+framework/cloudflare/node_modules/
+
+
+# GitHub Actions workflow需PAT workflow权限，暂由网页手动添加
+.github/workflows/deploy-pages.yml

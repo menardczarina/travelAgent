@@ -15,7 +15,12 @@ not_found_handling = "single-page-application"
 [[d1_databases]]
 binding = "DB"
 database_name = "travelagent-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "e7ce322c-ac75-4e0e-8c30-885d15f7f34b"
+
+# Preview 部署配置（用于生成预览地址验证）
+[[previews.d1_databases]]
+binding = "DB"
+database_id = "e7ce322c-ac75-4e0e-8c30-885d15f7f34b"
 
 # 本地开发时 D1 使用本地持久化，不需要 database_id
 [env.local]
