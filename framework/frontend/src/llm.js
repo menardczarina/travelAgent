@@ -13,12 +13,12 @@ const ATTRACTIONS = {
     { name: '春熙路太古里', metro: '地铁1号线/2号线春熙路站', cost: 0, url: 'https://www.meituan.com/s/%E6%98%A5%E7%86%99%E8%B7%AF' },
     { name: '武侯祠', metro: '地铁3号线武侯祠站', cost: 30, url: 'https://www.meituan.com/s/%E6%AD%A6%E4%BE%AF%E7%A5%A0' },
   ],
-  重庆: [
-    { name: '洪崖洞民俗风貌区', metro: '轻轨1号线小什字站，地铁1号线阿兴站', cost: 35, url: 'https://www.meituan.com/s/%E6%B4%AA%E5%B4%96%E6%B4%9E' },
-    { name: '解放碑步行街', metro: '地铁1号线小什字站，地铁2号线临江门站', cost: 0, url: 'https://www.meituan.com/s/%E8%A7%A3%E6%94%BE%E7%A2%91' },
-    { name: '磁器口古镇', metro: '轻轨1号线磁器口站', cost: 0, url: 'https://www.meituan.com/s/%E7%A3%81%E5%99%A8%E5%8F%A3' },
-    { name: '长江索道', metro: '地铁1号线小什字站步行15分钟', cost: 30, url: 'https://www.meituan.com/s/%E9%95%BF%E6%B1%9F%E7%B4%A2%E9%81%93' },
-    { name: '李子坝轻轨穿楼', metro: '轻轨2号线李子坝站', cost: 0, url: 'https://www.meituan.com/s/%E6%9D%8E%E5%AD%90%E5%9D%9D' },
+  井冈山: [
+    { name: '井冈山革命博物馆', metro: '茨坪镇步行 10 分钟', cost: 0, url: 'https://www.meituan.com/s/%E4%BA%95%E5%86%88%E5%B1%B1%E9%9D%A9%E5%91%BD%E5%8D%9A%E7%89%A9%E9%A6%86' },
+    { name: '茨坪毛泽东同志旧居', metro: '茨坪镇步行 15 分钟', cost: 0, url: 'https://www.meituan.com/s/%E8%8C%A8%E5%9D%AA%E6%AF%9B%E6%B3%BD%E4%B8%9C%E5%90%8C%E5%BF%97%E6%97%A7%E5%B1%85' },
+    { name: '黄洋界哨口', metro: '景区观光车黄洋界站', cost: 0, url: 'https://www.meituan.com/s/%E9%BB%84%E6%B4%8B%E7%95%8C%E5%93%A8%E5%8F%A3' },
+    { name: '龙潭瀑布群', metro: '景区观光车龙潭站', cost: 60, url: 'https://www.meituan.com/s/%E9%BE%99%E6%BD%AD%E7%80%91%E5%B8%83%E7%BE%A4' },
+    { name: '茅坪八角楼', metro: '景区观光车茅坪线', cost: 30, url: 'https://www.meituan.com/s/%E8%8C%85%E5%9D%AA%E5%85%AB%E8%A7%92%E6%A5%BC' },
   ],
 };
 
@@ -30,12 +30,12 @@ const DINING = {
     { name: '人民公园鹤鸣茶社', price: 12, type: '茶社', url: 'https://www.meituan.com/s/%E9%B9%A4%E9%B8%A3%E8%8C%B6%E7%A4%BE', desc: '老成都茶文化体验' },
     { name: '宽窄巷子三合巷美食街', price: 25, type: '小吃', url: 'https://www.meituan.com/s/%E5%AE%BD%E7%AA%84%E5%B7%B7%E5%AD%90', desc: '地方小吃集中地' },
   ],
-  重庆: [
-    { name: '防空洞市井老火锅', price: 55, type: '火锅', url: 'https://www.meituan.com/s/%E9%87%8E%E9%B8%A1%E7%82%B6', desc: '传统火锅，平价良心' },
-    { name: '十八梯小面王', price: 8, type: '小面', url: 'https://www.meituan.com/s/%E9%87%8E%E9%B8%A1%E7%82%B6', desc: '重庆特色小面' },
-    { name: '山城小汤圆（老店）', price: 12, type: '汤圆', url: 'https://www.meituan.com/s/%E5%B1%B1%E5%9F%8E', desc: '传统甜品，排队网红' },
-    { name: '磁器口陈麻花', price: 15, type: '特产', url: 'https://www.meituan.com/s/%E7%A3%81%E5%99%A8%E5%8F%A3', desc: '市井美食，正宗特产' },
-    { name: '江北区烤鱼街', price: 45, type: '烤鱼', url: 'https://www.meituan.com/s/%E7%83%A4%E9%B1%BC', desc: '江北美食聚集地' },
+  井冈山: [
+    { name: '神山村客家农家菜', price: 28, type: '农家菜', url: 'https://www.meituan.com/s/%E7%A5%9E%E5%B1%B1%E6%9D%91%E5%AE%A2%E5%AE%B6%E5%86%9C%E5%AE%B6%E8%8F%9C', desc: '红米饭南瓜汤，村民食堂平价良心' },
+    { name: '井冈山红米饭南瓜汤', price: 15, type: '红军餐', url: 'https://www.meituan.com/s/%E4%BA%95%E5%86%88%E5%B1%B1%E7%BA%A2%E7%B1%B3%E9%A5%AD%E5%8D%97%E7%93%9C%E6%B1%A4', desc: '红色研学主题餐，体验式用餐' },
+    { name: '客家擂茶体验餐', price: 20, type: '地方风味', url: 'https://www.meituan.com/s/%E5%AE%A2%E5%AE%B6%E6%93%82%E8%8C%B6%E4%BD%93%E9%AA%8C%E9%A4%90', desc: '客家擂茶现擂现喝，体验井冈乡土风味' },
+    { name: '井冈翠绿茶点铺', price: 12, type: '茶点', url: 'https://www.meituan.com/s/%E4%BA%95%E5%86%88%E7%BF%A0%E7%BB%BF%E8%8C%B6%E7%82%B9%E9%93%BA', desc: '本地高山绿茶与手工茶点' },
+    { name: '茨坪老街米粉', price: 10, type: '粉面', url: 'https://www.meituan.com/s/%E8%8C%A8%E5%9D%AA%E8%80%81%E8%A1%97%E7%B1%B3%E7%B2%89', desc: '老街早餐，避开景区餐厅' },
   ],
 };
 
@@ -45,10 +45,10 @@ const HOTELS = {
     { name: '如家快捷·宽窄巷子店', price: 120, type: '快捷', url: 'https://hotels.ctrip.com/', desc: '舒适经济，地理位置好' },
     { name: '皇冠假日·锦江店', price: 280, type: '中档', url: 'https://hotels.ctrip.com/', desc: '商务舒适，周边餐饮多' },
   ],
-  重庆: [
-    { name: '青年旅舍·洪崖洞店', price: 48, type: '经济', url: 'https://hotels.ctrip.com/', desc: '背包客圣地，景观房' },
-    { name: '7天酒店·解放碑店', price: 118, type: '快捷', url: 'https://hotels.ctrip.com/', desc: '中心位置，交通便利' },
-    { name: '大坪宜必思·商务区', price: 250, type: '中档', url: 'https://hotels.ctrip.com/', desc: '五星便利，购物中心' },
+  井冈山: [
+    { name: '青年旅舍·茨坪店', price: 45, type: '经济', url: 'https://hotels.ctrip.com/', desc: '背包客首选，近革命博物馆' },
+    { name: '研学基地·大井村客栈', price: 110, type: '快捷', url: 'https://hotels.ctrip.com/', desc: '团队研学定点接待，含早餐' },
+    { name: '井冈山宾馆·茨坪店', price: 260, type: '中档', url: 'https://hotels.ctrip.com/', desc: '中心位置，会务与讲座便利' },
   ],
 };
 

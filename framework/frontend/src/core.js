@@ -12,7 +12,7 @@ export const ALLOCATION_MATRIX = {
 
 export const DESTINATION_SEEDS = [
   { name: '成都', province: '四川', city: '成都', lat: 30.6574, lng: 104.0658, avg_daily_cost: 150.0 },
-  { name: '重庆', province: '重庆', city: '重庆', lat: 29.5630, lng: 106.5790, avg_daily_cost: 130.0 },
+  { name: '井冈山', province: '江西', city: '井冈山', lat: 26.5730, lng: 114.1780, avg_daily_cost: 145.0 },
   { name: '西安', province: '陕西', city: '西安', lat: 34.3416, lng: 108.9398, avg_daily_cost: 140.0 },
   { name: '长沙', province: '湖南', city: '长沙', lat: 28.2282, lng: 112.9388, avg_daily_cost: 145.0 },
   { name: '武汉', province: '湖北', city: '武汉', lat: 30.5928, lng: 114.3055, avg_daily_cost: 150.0 },

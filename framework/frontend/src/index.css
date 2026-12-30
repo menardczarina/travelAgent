@@ -364,6 +364,19 @@ body {
   box-shadow: 0 0 0 1px var(--primary-glow);
 }
 
+/* 补充需求描述：可拖拽高度的多行输入框，沿用细金线表单外观 */
+.form-textarea {
+  min-height: 84px;
+  line-height: 1.7;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: rgba(230, 200, 122, 0.45);
+}
+
 /* 原生下拉选择：深绿面板 + 高对比米色文字。
    不覆盖 :hover / :checked 背景，保留系统默认的蓝色高亮。 */
 select {

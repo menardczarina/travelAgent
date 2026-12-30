@@ -17,12 +17,31 @@ export const MATERIAL_TITLES = {
 const e = (text) => String(text ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
-const planTitle = (p) => `竹梦新生 · ${p.destination}职业体验研学`;
+// 目的地叙事配置：不同研学项目使用各自的品牌与工艺叙事，避免物料文案串味
+const DESTINATION_NARRATIVE = {
+  '井冈山': {
+    brand: '星火征途', brandEn: 'SPARK JOURNEY · 红色研学职业体验',
+    badgeEn: 'SPARK JOURNEY · STUDY TOUR', badge: '红色研学徽章',
+    hook: '革命旧址寻访与红色讲解员跟岗的快剪', closing: '星火征途，从井冈山出发。',
+    slogan: '以专业之名，赴一场红色之约',
+    notes: ['外环篾金细线环绕，呼应红色研学的星火脉络', '中部经纬编织网格为底纹，叠加结营信息', '色彩取自竹青、篾金与宣纸白，适配校园周边审美'],
+  },
+};
+const DEFAULT_NARRATIVE = {
+  brand: '竹梦新生', brandEn: 'BAMBOO DREAM · 大学生职业体验研学',
+  badgeEn: 'BAMBOO DREAM · STUDY TOUR', badge: '竹纹徽章',
+  hook: '竹编手指穿篾的快剪', closing: '竹梦新生，从青神出发。',
+  slogan: '以专业之名，赴一场职业之约',
+  notes: ['外环竹青撞色环形边，呼应青神竹编的竹篾经纬', '中部经纬编织网格为底纹，叠加结营信息', '色彩取自竹青、竹黄与宣纸白，适配校园周边审美'],
+};
+const nar = (p) => DESTINATION_NARRATIVE[p.destination] || DEFAULT_NARRATIVE;
+const planTitle = (p) => `${nar(p).brand} · ${p.destination}职业体验研学`;
 const fmt2 = (n) => Number(n).toFixed(2);
 const fmt0 = (n) => Math.round(Number(n));
 
 // 1. 研学手册（可打印 HTML）
 function buildHandbook(project) {
+  const n = nar(project);
   const { spec, budget, itinerary } = project;
   const title = `${planTitle(project)}手册`;
   const scheduleRows = itinerary.map((day) => day.activities.map((a) =>
@@ -35,10 +54,14 @@ function buildHandbook(project) {
     return `<div class='card'><h3>DAY ${day.day_number} · ${e(day.theme)}</h3><ul class='tasks'>${acts}</ul></div>`;
   }).join('');
   const assessRows = spec.assessment.map((item) => `<tr><td>${e(item)}</td><td class='blank'></td></tr>`).join('');
+  const typeBlock = spec.research_type ? `<p><b>研学类型：</b>${e(spec.research_type)}</p>` : '';
+  const reqList = spec.custom_requirements || [];
+  const reqBlock = reqList.length
+    ? `<h2>补充需求（带队填写）</h2><ul>${reqList.map((r) => `<li>${e(r)}</li>`).join('')}</ul>` : '';
   const costRows = budget.items.map((i) => `<tr><td>${e(i.label)}</td><td>${Math.round(i.ratio * 100)}%</td><td>¥${fmt2(i.amount)}</td></tr>`).join('');
 
   const body = `
-<h1 class="cover-title">竹梦新生</h1>
+<h1 class="cover-title">${e(n.brand)}</h1>
 <p class="cover-sub">${e(project.destination)} · 大学生职业体验研学手册</p>
 <div class="cover-meta">
   <p>专业方向：${e(project.major)}</p>
@@ -57,6 +80,7 @@ function buildHandbook(project) {
   <li>专业拓展：围绕兴趣主题完成田野调研与案例分析；</li>
   <li>硬核技能：掌握 AI 工具、短视频、数据复盘等可迁移技能。</li>
 </ul>
+${typeBlock}${reqBlock}
 <h2>二、日程总览</h2>
 <table class="grid"><thead><tr><th>天</th><th>时间</th><th>活动</th><th>维度</th><th>任务产出</th></tr></thead><tbody>${scheduleRows}</tbody></table>
 <h2>三、每日任务卡</h2>
@@ -83,7 +107,7 @@ ${taskCards}
 </ul>
 <p class="muted">时段提示：${e(spec.season_tips.join('；'))}</p>
 <h2>八、结营寄语</h2>
-<p>愿你在真实世界的岗位上，看见专业的另一种打开方式。竹梦新生，从青神出发。</p>
+<p>愿你在真实世界的岗位上，看见专业的另一种打开方式。${e(n.closing)}</p>
 `;
 
   const content = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/>
@@ -113,13 +137,14 @@ ${taskCards}
 
 // 2. 短视频脚本（Markdown 分镜）
 function buildVideoScript(project) {
+  const n = nar(project);
   const { spec, itinerary } = project;
   const title = `${planTitle(project)}短视频脚本（抖音/视频号 60 秒）`;
   const day1 = itinerary.length ? itinerary[0].theme : '职业初见';
   const highlights = spec.interest_modules.slice(0, 2).join('、');
   const careers = spec.careers.slice(0, 2).join('、');
   const shots = [
-    ['1', '3s', '特写', '竹编手指穿篾的快剪 + 字幕"大学专业，还能这样学？"', '钩子：3 秒抓住同专业学生', '手持近景，加轻微快推'],
+    ['1', '3s', '特写', `${n.hook} + 字幕"大学专业，还能这样学？"`, '钩子：3 秒抓住同专业学生', '手持近景，加轻微快推'],
     ['2', '5s', '中景', `学生在${project.destination}工坊门口集合，字幕"${project.days}天，把课堂搬进真实岗位"`, '引出研学主线', '交代环境与人'],
     ['3', '10s', '跟拍', `岗位见习：${careers} 跟随从业者操作，同期声访谈一句`, '职业体验真实感', '同期声收音'],
     ['4', '10s', '快剪', `${highlights}主题调研：问卷、拍照、记录表特写`, '专业拓展有方法', '节奏鼓点卡点'],
@@ -146,7 +171,7 @@ ${table}
 > 你的专业，只在教室里学吗？
 > ${project.days} 天，我们把手伸出课本——进工坊、进岗位、进直播间。
 > 跟${careers}学真本事，用 AI 和镜头把成果带走。
-> 竹梦新生，下一期等你。
+> ${n.brand}，下一期等你。
 
 ## 四、字幕与包装
 - 花字关键词：真实岗位 / 硬核技能 / 可带走成果
@@ -155,13 +180,14 @@ ${table}
 
 ## 五、发布配文与话题
 - 文案：${project.season}不躺平，去${project.destination}做一次"职业体验官"。${project.major}的同学们，这份研学攻略请收好。
-- 话题标签：#研学 #职业体验 #大学生实践 #竹梦新生 #${project.destination}研学 #${project.major}
+- 话题标签：#研学 #职业体验 #大学生实践 #${n.brand} #${project.destination}研学 #${project.major}
 `;
   return { title, content, meta: { format: 'markdown-storyboard', platforms: ['抖音', '视频号', '小红书'], duration_seconds: 60, audience: '互联网营销团队', usage: '复制到剪辑软件的时间线备注，按镜号逐条拍摄' } };
 }
 
 // 3. 宣传海报（SVG）
 function buildPosterSvg(project) {
+  const n = nar(project);
   const { spec, budget } = project;
   const title = `${planTitle(project)}宣传海报`;
   const major = e(project.major), season = e(project.season), dest = e(project.destination);
@@ -176,8 +202,8 @@ function buildPosterSvg(project) {
   </defs>
   <rect width="1080" height="1440" fill="url(#bg)"/>
   ${leaf(60, 180, -18, 1.1)}${leaf(880, 300, 152, 0.9)}${leaf(120, 1180, 24, 0.8)}${leaf(920, 1080, 196, 1.0)}
-  <text x="90" y="230" font-family="'Noto Serif SC',serif" font-size="96" fill="${CREAM}" letter-spacing="14">竹梦新生</text>
-  <text x="94" y="292" font-family="sans-serif" font-size="30" fill="${BAMBOO}" letter-spacing="6">BAMBOO DREAM · 大学生职业体验研学</text>
+  <text x="90" y="230" font-family="'Noto Serif SC',serif" font-size="96" fill="${CREAM}" letter-spacing="14">${e(n.brand)}</text>
+  <text x="94" y="292" font-family="sans-serif" font-size="30" fill="${BAMBOO}" letter-spacing="6">${e(n.brandEn)}</text>
   <rect x="90" y="330" width="360" height="4" fill="url(#gold)"/>
   <text x="90" y="470" font-family="'Noto Sans SC',sans-serif" font-size="64" font-weight="800" fill="${CREAM}">${dest} · ${major}</text>
   <text x="90" y="552" font-family="sans-serif" font-size="40" fill="url(#gold)">${days} 天职业体验营 · ${season}班期</text>
@@ -195,7 +221,7 @@ function buildPosterSvg(project) {
   <g transform="translate(90,1090)"><rect width="220" height="220" rx="16" fill="${CREAM}"/>
     <image href="${QR_DATA_URI}" x="21" y="8" width="178" height="178" preserveAspectRatio="xMidYMid meet"/>
     <text x="110" y="211" font-size="19" fill="${GREEN}" font-family="sans-serif" text-anchor="middle">扫码咨询报名</text></g>
-  <text x="350" y="1160" font-family="sans-serif" font-size="40" fill="url(#gold)" font-weight="700">以专业之名，赴一场职业之约</text>
+  <text x="350" y="1160" font-family="sans-serif" font-size="40" fill="url(#gold)" font-weight="700">${e(n.slogan)}</text>
   <text x="350" y="1216" font-family="sans-serif" font-size="26" fill="#A7BDB0">扫码获取完整研学手册与行程方案</text>
   <text x="90" y="1380" font-family="sans-serif" font-size="22" fill="#7E968A">TravelAgent × 文化与管理学院 · 赛前准备材料</text>
 </svg>`;
@@ -204,9 +230,10 @@ function buildPosterSvg(project) {
 
 // 4. 数字文创原型（SVG）
 function buildCulturalProductSvg(project) {
+  const n = nar(project);
   const { spec } = project;
   const dest = e(project.destination);
-  const title = `${planTitle(project)}数字文创原型（竹纹徽章）`;
+  const title = `${planTitle(project)}数字文创原型（${n.badge}）`;
   let weave = '';
   for (let i = -8; i <= 8; i++) {
     weave += `<line x1="${400 + i * 36}" y1="150" x2="${400 + i * 36}" y2="650" stroke="${GREEN}" stroke-width="2" opacity="0.25"/>`;
@@ -222,16 +249,16 @@ function buildCulturalProductSvg(project) {
   <circle cx="400" cy="400" r="306" fill="${CREAM}"/>
   <g clip-path="url(#disc)">${weave}</g>
   <circle cx="400" cy="400" r="230" fill="none" stroke="${GREEN}" stroke-width="3" stroke-dasharray="10 8"/>
-  <text x="400" y="330" text-anchor="middle" font-family="'Noto Serif SC',serif" font-size="58" fill="${GREEN}" letter-spacing="10">竹梦新生</text>
+  <text x="400" y="330" text-anchor="middle" font-family="'Noto Serif SC',serif" font-size="58" fill="${GREEN}" letter-spacing="10">${e(n.brand)}</text>
   <text x="400" y="392" text-anchor="middle" font-family="sans-serif" font-size="24" fill="${BAMBOO}" letter-spacing="4">${dest} · 职业体验研学</text>
   <text x="400" y="452" text-anchor="middle" font-family="sans-serif" font-size="26" fill="${GREEN}">${e(project.major)} · ${e(project.season)}</text>
   <text x="400" y="508" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#6C7F73">${e(spec.interest_modules.slice(0, 3).join(' / '))}</text>
   <g font-family="sans-serif" font-size="17" fill="${GREEN}">
-    <text x="400" y="132" text-anchor="middle" letter-spacing="6">BAMBOO DREAM · STUDY TOUR</text>
+    <text x="400" y="132" text-anchor="middle" letter-spacing="6">${e(n.badgeEn)}</text>
     <text x="400" y="682" text-anchor="middle" letter-spacing="4">${project.days} 天 · 真实岗位 · 成果可带走</text>
   </g>
 </svg>`;
-  return { title, content, meta: { format: 'svg', width: 800, height: 800, usage: '徽章/冰箱贴/帆布袋印花原型，可导出 PNG 交印厂打样', design_notes: ['外环竹青撞色环形边，呼应青神竹编的竹篾经纬', '中部经纬编织网格为底纹，叠加结营信息', '色彩取自竹青、竹黄与宣纸白，适配校园周边审美'] } };
+  return { title, content, meta: { format: 'svg', width: 800, height: 800, usage: '徽章/冰箱贴/帆布袋印花原型，可导出 PNG 交印厂打样', design_notes: n.notes } };
 }
 
 export const BUILDERS = {

@@ -18,7 +18,7 @@ function getQrImage() {
 // ==========================================
 const MOCK_DESTINATIONS = [
   { id: 1, name: "成都", province: "四川", city: "成都", lat: 30.6574, lng: 104.0658, avg_daily_cost: 150.0 },
-  { id: 2, name: "重庆", province: "重庆", city: "重庆", lat: 29.5630, lng: 106.5790, avg_daily_cost: 130.0 }
+  { id: 2, name: "井冈山", province: "江西", city: "井冈山", lat: 26.5730, lng: 114.1780, avg_daily_cost: 145.0 }
 ];
 
 const MOCK_MERCHANTS = [
@@ -30,13 +30,14 @@ const MOCK_MERCHANTS = [
   { id: "cd4", destination_id: 1, name: "青神竹编材料包（竹丝/篾条/竹编底胚）", category: "material", price_level: 35.0, address: "青神国际竹艺城", lat: 30.6600, lng: 104.0640, rating: 4.9, is_pingti: false },
   { id: "cd5", destination_id: 1, name: "苗族蜡染材料包（蓝靛染料/蜂蜡/白坯布）", category: "material", price_level: 42.0, address: "青神非遗工坊", lat: 30.6590, lng: 104.0650, rating: 4.8, is_pingti: false },
   { id: "cd6", destination_id: 1, name: "植物扎染材料包（板蓝根染料/棉方巾）", category: "material", price_level: 26.0, address: "道明竹艺村", lat: 30.6610, lng: 104.0620, rating: 4.7, is_pingti: false },
-  // 重庆
-  { id: "cq1", destination_id: 2, name: "洪崖洞时光太空舱青年旅社", category: "lodging", price_level: 58.0, address: "洪崖洞旁崖壁老街", lat: 29.5610, lng: 106.5770, rating: 4.5, is_pingti: true, normal_name: "解放碑高端江景酒店", normal_price: 550.0 },
-  { id: "cq2", destination_id: 2, name: "防空洞市井小火锅", category: "food", price_level: 48.0, address: "临江支路防空洞内", lat: 29.5590, lng: 106.5720, rating: 4.7, is_pingti: true, normal_name: "景区网红排队九宫格火锅", normal_price: 160.0 },
-  { id: "cq3", destination_id: 2, name: "山城巷老太婆豌杂面", category: "food", price_level: 12.0, address: "山城巷口", lat: 29.5620, lng: 106.5780, rating: 4.9, is_pingti: true, normal_name: "景区网红排队九宫格火锅", normal_price: 160.0 },
-  // 重庆 · 研学物料
-  { id: "cq4", destination_id: 2, name: "荣昌陶制作材料包（陶泥/釉料/拉坯工具）", category: "material", price_level: 40.0, address: "荣昌安陶小镇", lat: 29.5600, lng: 106.5750, rating: 4.8, is_pingti: false },
-  { id: "cq5", destination_id: 2, name: "梁平木版年画拓印材料包", category: "material", price_level: 22.0, address: "梁平非遗展销点", lat: 29.5580, lng: 106.5800, rating: 4.6, is_pingti: false }
+  // 井冈山
+  { id: "jgs1", destination_id: 2, name: "茨坪老街研学客栈", category: "lodging", price_level: 62.0, address: "茨坪老街", lat: 26.5720, lng: 114.1760, rating: 4.6, is_pingti: true, normal_name: "茨坪景区景观度假酒店", normal_price: 480.0 },
+  { id: "jgs2", destination_id: 2, name: "神山村客家农家菜", category: "food", price_level: 25.0, address: "神山村", lat: 26.5810, lng: 114.1620, rating: 4.8, is_pingti: true, normal_name: "景区红色主题宴席餐厅", normal_price: 128.0 },
+  { id: "jgs3", destination_id: 2, name: "井冈山红米饭南瓜汤（村民食堂）", category: "food", price_level: 15.0, address: "大井村", lat: 26.5760, lng: 114.1700, rating: 4.9, is_pingti: true, normal_name: "景区红色主题宴席餐厅", normal_price: 128.0 },
+  // 井冈山 · 研学物料
+  { id: "jgs4", destination_id: 2, name: "红军斗笠编织材料包（竹丝/篾条/斗笠胚）", category: "material", price_level: 35.0, address: "井冈山红色研学工坊", lat: 26.5740, lng: 114.1790, rating: 4.8, is_pingti: false },
+  { id: "jgs5", destination_id: 2, name: "红色研学任务卡与讲解词手册套装", category: "material", price_level: 42.0, address: "茨坪红色研学服务中心", lat: 26.5750, lng: 114.1770, rating: 4.7, is_pingti: false },
+  { id: "jgs6", destination_id: 2, name: "井冈山红色文创拓印材料包（宣纸/拓板/颜料）", category: "material", price_level: 26.0, address: "井冈山革命博物馆文创部", lat: 26.5710, lng: 114.1810, rating: 4.6, is_pingti: false }
 ];
 
 const CATEGORY_LABELS = { food: "餐饮", lodging: "住宿", play: "游玩", travel: "交通", material: "研学物料" };
@@ -481,8 +482,8 @@ export default function App() {
   };
 
   const runMockLbs = (cat) => {
-    // 筛选目的地ID。若选成都，ID为1；若重庆，ID为2。
-    const destId = destination === "重庆" ? 2 : 1;
+    // 筛选目的地ID。若选成都，ID为1；若井冈山，ID为2。
+    const destId = destination === "井冈山" ? 2 : 1;
     const filtered = MOCK_MERCHANTS.filter(m => m.destination_id === destId && m.category === cat);
     
     // 计算假距离得分并排序
@@ -797,10 +798,10 @@ export default function App() {
     e?.preventDefault();
     const filtered = MOCK_MERCHANTS.filter(m => {
       const destName = destination || "成都";
-      const destId = destName === "重庆" ? 2 : 1;
+      const destId = destName === "井冈山" ? 2 : 1;
       return m.destination_id === destId && m.name.includes(dbSearchQuery);
     });
-    setDbResults(filtered.length ? filtered : MOCK_MERCHANTS.filter(m => m.destination_id === (destination === "重庆" ? 2 : 1)));
+    setDbResults(filtered.length ? filtered : MOCK_MERCHANTS.filter(m => m.destination_id === (destination === "井冈山" ? 2 : 1)));
   };
 
   useEffect(() => {
@@ -869,7 +870,7 @@ export default function App() {
           {/* 核心视口滚动区域 */}
           <div className="app-content">
 
-            {/* TAB: 研学智算 */}
+            {/* TAB: 研学策划 */}
             {activeTab === "research" && (
               <ResearchPlanner
                 apiBase={API_BASE_URL}
@@ -899,8 +900,8 @@ export default function App() {
                   <div className="form-group">
                     <label className="form-label">目的地</label>
                     <select className="form-input" value={destination} onChange={(e) => setDestination(e.target.value)}>
-                      <option value="成都">成都 (川渝首期试点)</option>
-                      <option value="重庆">重庆 (川渝首期试点)</option>
+                      <option value="成都">成都 (非遗研学首期试点)</option>
+                      <option value="井冈山">井冈山 (红色研学试点)</option>
                     </select>
                   </div>
 
@@ -1060,7 +1061,7 @@ export default function App() {
                 {!currentPlan && !researchProject ? (
                   <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
                     <div style={{ fontSize: '40px', marginBottom: '10px' }}>📭</div>
-                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>暂无进行中的方案。请先去「研学智算」生成一个研学方案！</p>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>暂无进行中的方案。请先去「研学策划」生成一个研学方案！</p>
                   </div>
                 ) : (
                   <>
@@ -1246,17 +1247,23 @@ export default function App() {
                     {researchProject && (
                       <div className="glass-card" style={{ border: '1px solid rgba(201, 218, 198, 0.22)' }}>
                         <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--secondary)', marginBottom: '10px' }}>🎋 研学物料采购参考</h4>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {MOCK_MERCHANTS.filter(m => m.category === 'material' && m.destination_id === (researchProject.destination === '重庆' ? 2 : 1)).map(m => (
-                            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(230,200,122,0.05)', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                              <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '12px', fontWeight: '600' }}>{m.name}</div>
-                                <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>📍 {m.address} | ⭐ {m.rating}</div>
+                        {['成都', '井冈山'].includes(researchProject.destination) ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {MOCK_MERCHANTS.filter(m => m.category === 'material' && m.destination_id === (researchProject.destination === '井冈山' ? 2 : 1)).map(m => (
+                              <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(230,200,122,0.05)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                                <div style={{ flex: 1 }}>
+                                  <div style={{ fontSize: '12px', fontWeight: '600' }}>{m.name}</div>
+                                  <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>📍 {m.address} | ⭐ {m.rating}</div>
+                                </div>
+                                <div style={{ fontSize: '12px', color: 'var(--color-yellow)', fontWeight: 'bold' }}>¥{m.price_level}/人</div>
                               </div>
-                              <div style={{ fontSize: '12px', color: 'var(--color-yellow)', fontWeight: 'bold' }}>¥{m.price_level}/人</div>
-                            </div>
-                          ))}
-                        </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: '1.7' }}>
+                            自定义目的地「{researchProject.destination}」暂无本地物价库条目，所需物料可在「补充需求描述」中写明，成果清单仍以研学手册为准。
+                          </p>
+                        )}
                       </div>
                     )}
                   </>
@@ -1270,7 +1277,7 @@ export default function App() {
                 {!currentPlan && !researchProject ? (
                   <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
                     <div style={{ fontSize: '40px', marginBottom: '10px' }}>📈</div>
-                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>请先在「研学智算」生成方案，记账后这里会自动计算聪明指数报告。</p>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>请先在「研学策划」生成方案，记账后这里会自动计算聪明指数报告。</p>
                   </div>
                 ) : researchProject && expenses.length === 0 ? (
                   <>
@@ -1418,7 +1425,7 @@ export default function App() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ padding: '8px', backgroundColor: 'rgba(230,200,122,0.035)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600' }}>
-                        <span>重庆 3天自由行</span>
+                        <span>井冈山 3天红色研学</span>
                         <span style={{ color: 'var(--color-green)' }}>省 ¥80</span>
                       </div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>预算: ¥1200 | 实际花费: ¥1120 | 聪明分: 96分</div>
@@ -1470,7 +1477,7 @@ export default function App() {
           <div className="nav-bar">
             <div className={`nav-item ${activeTab === 'research' ? 'active' : ''}`} onClick={() => setActiveTab("research")}>
               <span className="nav-icon" style={{ fontSize: '20px' }}>🧭</span>
-              <span>研学智算</span>
+              <span>研学策划</span>
             </div>
             <div className={`nav-item ${activeTab === 'materials' ? 'active' : ''}`} onClick={() => setActiveTab("materials")}>
               <span className="nav-icon" style={{ fontSize: '20px' }}>🎨</span>

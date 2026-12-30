@@ -54,9 +54,9 @@ class TestTravelAgent(unittest.TestCase):
         data = response.json()
         self.assertTrue(len(data) >= 1)
         
-        # 验证返回的目的地包含成都或重庆，且价格升序排列
+        # 验证返回的目的地包含成都或井冈山，且价格升序排列
         names = [dest["name"] for dest in data]
-        self.assertTrue("成都" in names or "重庆" in names)
+        self.assertTrue("成都" in names or "井冈山" in names)
         
         if len(data) >= 2:
             self.assertTrue(data[0]["avg_daily_cost"] <= data[1]["avg_daily_cost"])

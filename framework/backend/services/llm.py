@@ -18,7 +18,7 @@ def get_mock_itinerary(destination: str, days: int, daily_budgets: List[Dict[str
     # 模拟景点推荐池
     attractions = {
         "成都": ["大熊猫繁育研究基地", "宽窄巷子", "锦里古街", "都江堰景区", "人民公园鹤鸣茶社", "春熙路太古里", "杜甫草堂", "武侯祠"],
-        "重庆": ["洪崖洞民俗风貌区", "解放碑步行街", "磁器口古镇", "李子坝轻轨穿楼", "长江索道", "弹子石老街", "南山一棵树", "朝天门广场"]
+        "井冈山": ["井冈山革命博物馆", "茨坪毛泽东同志旧居", "黄洋界哨口", "龙潭瀑布群", "茅坪八角楼", "大井朱毛旧居", "神山村", "井冈山会师纪念馆"]
     }
     
     dest_attractions = attractions.get(destination, ["本地特色老街", "城市中央公园", "地标建筑广场", "市井风情古镇", "当地博物馆"])
@@ -26,7 +26,7 @@ def get_mock_itinerary(destination: str, days: int, daily_budgets: List[Dict[str
     # 餐饮推荐池
     food_recs = {
         "成都": ["地道老成都担担面", "蜀九香特色火锅", "奎星楼街冷锅串串", "建设路小吃街", "老字号龙抄手"],
-        "重庆": ["巷子深防空洞火锅", "重庆酸辣粉", "十八梯市井小吃", "九宫格老火锅", "当地特色小面"]
+        "井冈山": ["神山村客家农家菜", "井冈山红米饭南瓜汤", "客家擂茶体验餐", "井冈翠绿茶点", "茨坪老街米粉"]
     }
     dest_food = food_recs.get(destination, ["当地特色快餐", "本地口碑大排档", "招牌市井老店", "特色小吃街摊位"])
     
@@ -202,6 +202,8 @@ async def generate_research_itinerary_with_llm(
     season: str,
     people: int,
     teachers: int,
+    research_type: str = "",
+    requirements: str = "",
 ):
     cfg = _llm_config()
     if not cfg:
@@ -211,7 +213,8 @@ async def generate_research_itinerary_with_llm(
     prompt = f"""
 你是研学产品设计专家。为大学生设计 {days} 天「{destination}」研学行程（{season}，{people} 名学生 + {teachers} 名老师）。
 专业：{major}；职业方向：{careers}；兴趣模块：{modules}。
-每天 3-4 个活动，覆盖职业体验、专业拓展、硬核技能三类维度，必须可执行、与专业相关、区别于传统旅游。
+研学类型：{research_type or '综合研学'}；带队补充需求：{requirements or '无'}。
+每天 3-4 个活动，覆盖职业体验、专业拓展、硬核技能三类维度，必须可执行、与专业相关、区别于传统旅游，并尽量呼应研学类型与补充需求。
 仅返回 JSON：{{"itinerary":[{{"day_number":1,"theme":"主题","activities":[{{"time":"09:30","title":"名称","dimension":"职业体验|专业拓展|硬核技能","description":"说明","cost":0.0,"task":"学生任务"}}]}}]}}
 """
     try:

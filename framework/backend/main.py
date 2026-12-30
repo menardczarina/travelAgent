@@ -85,12 +85,12 @@ def startup_event():
         # 如果目的地表为空，填充基础目的地
         if db.query(Destination).count() == 0:
             cd = Destination(name="成都", province="四川", city="成都", lat=30.6574, lng=104.0658, avg_daily_cost=150.0)
-            cq = Destination(name="重庆", province="重庆", city="重庆", lat=29.5630, lng=106.5790, avg_daily_cost=130.0)
+            jgs = Destination(name="井冈山", province="江西", city="井冈山", lat=26.5730, lng=114.1780, avg_daily_cost=145.0)
             db.add(cd)
             db.add(cq)
             db.commit()
             db.refresh(cd)
-            db.refresh(cq)
+            db.refresh(jgs)
             
             # 填充商户及平替映射数据
             # 2.1 成都商户
@@ -107,16 +107,18 @@ def startup_event():
             cd_pt_play = Merchant(destination_id=cd.id, name="人民公园鹤鸣茶社体验", category="play", price_level=25.0, address="人民公园内", lat=30.6520, lng=104.0530, rating=4.7, is_pingti=True, pingti_target_id=cd_play.id)
             db.add_all([cd_pt_hotel, cd_pt_food, cd_pt_play])
             
-            # 2.2 重庆商户
-            cq_hotel = Merchant(destination_id=cq.id, name="解放碑高端江景酒店", category="lodging", price_level=550.0, address="解放碑CBD", lat=29.5640, lng=106.5800, rating=4.4, is_pingti=False)
-            cq_food = Merchant(destination_id=cq.id, name="景区网红排队九宫格火锅", category="food", price_level=160.0, address="洪崖洞顶层", lat=29.5650, lng=106.5820, rating=4.2, is_pingti=False)
-            db.add_all([cq_hotel, cq_food])
+            # 2.2 井冈山商户
+            jgs_hotel = Merchant(destination_id=jgs.id, name="茨坪景区景观度假酒店", category="lodging", price_level=480.0, address="茨坪镇中心", lat=26.5740, lng=114.1800, rating=4.4, is_pingti=False)
+            jgs_food = Merchant(destination_id=jgs.id, name="景区红色主题宴席餐厅", category="food", price_level=128.0, address="井冈山游客服务中心旁", lat=26.5735, lng=114.1795, rating=4.1, is_pingti=False)
+            jgs_play = Merchant(destination_id=jgs.id, name="红色实景演出套票", category="play", price_level=198.0, address="井冈山实景演出剧场", lat=26.5700, lng=114.1830, rating=4.0, is_pingti=False)
+            db.add_all([jgs_hotel, jgs_food, jgs_play])
             db.commit()
             
-            cq_pt_hotel = Merchant(destination_id=cq.id, name="洪崖洞时光太空舱青年旅社", category="lodging", price_level=58.0, address="洪崖洞旁崖壁老街", lat=29.5610, lng=106.5770, rating=4.5, is_pingti=True, pingti_target_id=cq_hotel.id)
-            cq_pt_food = Merchant(destination_id=cq.id, name="防空洞市井小火锅", category="food", price_level=48.0, address="临江支路防空洞内", lat=29.5590, lng=106.5720, rating=4.7, is_pingti=True, pingti_target_id=cq_food.id)
-            cq_pt_food2 = Merchant(destination_id=cq.id, name="山城巷老太婆豌杂面", category="food", price_level=12.0, address="山城巷口", lat=29.5620, lng=106.5780, rating=4.9, is_pingti=True)
-            db.add_all([cq_pt_hotel, cq_pt_food, cq_pt_food2])
+            jgs_pt_hotel = Merchant(destination_id=jgs.id, name="茨坪老街研学客栈", category="lodging", price_level=62.0, address="茨坪老街", lat=26.5720, lng=114.1760, rating=4.6, is_pingti=True, pingti_target_id=jgs_hotel.id)
+            jgs_pt_food = Merchant(destination_id=jgs.id, name="神山村客家农家菜", category="food", price_level=25.0, address="神山村", lat=26.5810, lng=114.1620, rating=4.8, is_pingti=True, pingti_target_id=jgs_food.id)
+            jgs_pt_food2 = Merchant(destination_id=jgs.id, name="井冈山红米饭南瓜汤", category="food", price_level=15.0, address="大井村", lat=26.5760, lng=114.1700, rating=4.9, is_pingti=True, pingti_target_id=jgs_food.id)
+            jgs_pt_play = Merchant(destination_id=jgs.id, name="黄洋界徒步研学线路（自助讲解）", category="play", price_level=20.0, address="黄洋界哨口", lat=26.5820, lng=114.1650, rating=4.7, is_pingti=True, pingti_target_id=jgs_play.id)
+            db.add_all([jgs_pt_hotel, jgs_pt_food, jgs_pt_food2, jgs_pt_play])
             db.commit()
             
             # 针对 PostgreSQL 写入 PostGIS 点数据
@@ -498,6 +500,8 @@ async def generate_research_plan(payload: ResearchPlanCreate, db: Session = Depe
         total_budget=payload.total_budget,
         people=payload.people_count,
         teachers=payload.teacher_count,
+        research_type=payload.research_type,
+        requirements=payload.requirements,
     )
 
     project = ResearchProject(

@@ -159,7 +159,7 @@ npm install
 ### 数据库初始化与自动降级
 - 数据库连接在运行时（如应用启动或测试环境加载时）由 SQLAlchemy 驱动。
 - 系统具备完全的**自动降级机制**：若外部 PostgreSQL 服务未启动或 PostGIS 未挂载，系统会在控制台发出 Warning 日志，并立刻在本地的 `datas/travel_agent.db` 目录自动创建 SQLite 数据库。
-- 启动时自动完成各数据表的映射（`Base.metadata.create_all`）并向数据库中自动填充川渝试点目的地、常规商户以及 LBS 平替商户映射种子数据。
+- 启动时自动完成各数据表的映射（`Base.metadata.create_all`）并向数据库中自动填充成都、井冈山试点目的地、常规商户以及 LBS 平替商户映射种子数据。
 
 ### 服务启动指引
 
@@ -205,7 +205,7 @@ npm run dev
 | :--- | :--- | :--- | :--- |
 | 1 | `test_01_root_endpoint` | 网关健康探针检测 | 状态码为 200，返回 JSON 携带 API 联机标识。 |
 | 2 | `test_02_create_user` | 行前准备：用户注册登录 | 返回分配的用户唯一 UUID，昵称核验。 |
-| 3 | `test_02b_recommend_destinations` | 行前决策：输入预算目的地推荐 | 传入 2000 元预算，天数 3 天。核验结果包含“成都”或“重庆”，且按日均成本升序排列。 |
+| 3 | `test_02b_recommend_destinations` | 行前决策：输入预算目的地推荐 | 传入 2000 元预算，天数 3 天。核验结果包含“成都”或“井冈山”，且按日均成本升序排列。 |
 | 4 | `test_03_generate_plan_2000_budget` | 行前规划：黄金比例行程智算 | 选择前一步推荐的目的地，传入 2000 元总预算，天数 3 天。断言每日各项预算均分正确；核验大模型返回的行程节点中，每项活动必须包含 `time`、`estimated_cost`、`description`、以及用于购买预订的直达构想链接 `purchase_url`。同时校验必须包含酒店/住宿推荐。 |
 | 5 | `test_04_realtime_expense_and_warning_system` | 行中控制：实时记账风控黄色与熔断红警机制 | 单日内多次餐饮记账。第一次（120元内花费 50元）绿灯良好；第二次追加（达到预算占比 80%~99%）黄色预警警报；第三次追加（超出 100% 额度）触发全屏红色熔断阻断。 |
 | 6 | `test_05_lbs_pingti_recommendations` | 行中控制：LBS 周边低客单价平替推荐 | 传入当前坐标，核查是否能检索出 3 公里内的平替商户（`distance_meters <= 3000`），且返回结构包含省下金额 `saved_amount` 及星级等。 |
@@ -230,7 +230,7 @@ INFO:database:Using SQLite database at: sqlite:////Users/jetson/Documents/aiTrav
 INFO:httpx:HTTP Request: GET http://testserver/ "HTTP/1.1 200 OK"
 .INFO:httpx:HTTP Request: POST http://testserver/api/v1/users "HTTP/1.1 200 OK"
 .INFO:httpx:HTTP Request: GET http://testserver/api/v1/destinations/recommend?budget=2000.0&days=3 "HTTP/1.1 200 OK"
-.INFO:services.llm:Calling LLM7 API for destination: 重庆
+.INFO:services.llm:Calling LLM7 API for destination: 井冈山
 INFO:httpx:HTTP Request: POST https://api.llm7.io/v1/chat/completions "HTTP/1.1 200 OK"
 INFO:services.llm:Successfully generated itinerary via LLM7 API.
 INFO:httpx:HTTP Request: POST http://testserver/api/v1/plans/generate "HTTP/1.1 200 OK"

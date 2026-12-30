@@ -88,7 +88,7 @@ export default {
         const days = Number(url.searchParams.get('days')) || 3;
         const dailyBudget = days > 0 ? budget / days : budget;
         const seedNames = [
-          '成都', '重庆', '西安', '长沙', '武汉', '南京', '杭州', '苏州',
+          '成都', '井冈山', '西安', '长沙', '武汉', '南京', '杭州', '苏州',
           '厦门', '广州', '深圳', '上海', '北京', '青岛', '大理', '丽江', '桂林', '三亚',
         ];
         const placeholders = seedNames.map(() => '?').join(',');
@@ -267,6 +267,7 @@ export default {
           destination: p.destination_name, days: p.days, major: p.major,
           interests: p.interests || [], focus: p.focus_dimensions || [], season: p.season,
           total_budget: Number(p.total_budget), people: p.people_count || 1, teachers: p.teacher_count || 0,
+          research_type: p.research_type || '', requirements: p.requirements || '',
         }, env);
         const id = uuid();
         await env.DB.prepare(

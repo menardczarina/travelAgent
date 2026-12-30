@@ -136,7 +136,7 @@ export default function MaterialsStudio({ apiBase, project, onBackToResearch }) 
           <div style={{ marginTop: '12px', padding: '10px', borderRadius: '8px', background: 'rgba(230,200,122,0.10)', fontSize: '11px', color: 'var(--color-yellow)' }}>
             <div style={{ marginBottom: '8px' }}>还没有研学方案，请先生成一个方案</div>
             <button className="btn-primary" style={{ padding: '8px', fontSize: '12px' }} onClick={onBackToResearch}>
-              🧭 去「研学智算」生成方案
+              🧭 去「研学策划」生成方案
             </button>
           </div>
         )}

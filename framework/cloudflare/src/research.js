@@ -57,19 +57,25 @@ const DESTINATION_SCENES = {
     ['东郊记忆数字文创园', '数字内容企业、短视频基地参观与访谈'],
     ['春熙路商圈', '青年消费市场田野调查与客群访谈'],
   ],
-  '重庆': [
-    ['洪崖洞文旅运营中心', '网红景区运营、客流管理与商业动线观察'],
-    ['磁器口古镇', '古镇文旅业态调研与商户访谈'],
-    ['重庆工业文化博览园', '工业遗产活化与展陈设计案例'],
-    ['816 工程遗址', '红色文旅课程设计与讲解技巧'],
-    ['山城巷', '社区文旅更新与主理人访谈'],
-    ['三峡博物馆', '文创开发与展陈策划研学'],
+  '井冈山': [
+    ['井冈山革命博物馆', '红色展陈叙事与研学课程设计案例'],
+    ['茨坪毛泽东同志旧居', '红色讲解词撰写与现场解说岗位体验'],
+    ['黄洋界哨口', '山岳型景区客流管理与研学动线设计'],
+    ['茅坪八角楼与龙江书院', '红色文旅 IP 与文创衍生开发调研'],
+    ['神山村', '乡村文旅运营、村民共益模式与主理人访谈'],
+    ['大井朱毛旧居与红军标语', '红色史料田野采集与讲解词创作'],
   ],
+};
+
+// 研学类型优先于目的地：策划页显式选择的类型决定使用哪套场景库
+const RESEARCH_TYPE_SCENES = {
+  '红色研学': DESTINATION_SCENES['井冈山'],
+  '非遗研学': DESTINATION_SCENES['成都'],
 };
 
 const DEFAULT_SCENES = [
   ['当地文旅局/文旅企业', '行业岗位见习与职业访谈'],
-  ['非遗工坊', '传统技艺体验与传承人访谈'],
+  ['研学实践工坊', '地方文化体验与从业者访谈'],
   ['文创园区', '数字文创企业考察'],
   ['知名景区', '景区运营模式调研'],
   ['新媒体直播基地', '短视频与直播实践'],
@@ -106,6 +112,12 @@ function interestModules(interests) {
     if (INTEREST_LIBRARY[name]) {
       const [module, hint] = INTEREST_LIBRARY[name];
       modules.push({ name, module, hint });
+    } else if (String(name).trim()) {
+      modules.push({
+        name,
+        module: `${name}主题探究`,
+        hint: `围绕「${name}」开展实地调研、案例拆解与成果产出`,
+      });
     }
   }
   if (!modules.length) {
@@ -117,11 +129,16 @@ function interestModules(interests) {
   return modules;
 }
 
-export function buildSpec(major, interests, focus, season) {
+export function buildSpec(major, interests, focus, season, researchType = '', requirements = '') {
   const profile = majorProfile(major);
   const modules = interestModules(interests);
+  const customRequirements = String(requirements || '')
+    .split(new RegExp('[' + String.fromCharCode(10) + '；;。]+'))
+    .map((x) => x.trim()).filter(Boolean);
   return {
     major,
+    research_type: researchType || '',
+    custom_requirements: customRequirements,
     careers: profile.careers,
     interest_modules: modules.map((m) => m.module),
     hard_skills: profile.skills,
@@ -153,18 +170,22 @@ export function buildBudget(totalBudget, people, teachers, season) {
   };
 }
 
-function scenesFor(destination) {
-  return DESTINATION_SCENES[destination] || DEFAULT_SCENES;
+function scenesFor(destination, researchType) {
+  // 自定义目的地不套用其他城市的具体点位，改用通用场景避免串味
+  if (!DESTINATION_SCENES[destination]) return DEFAULT_SCENES;
+  return RESEARCH_TYPE_SCENES[researchType] || DESTINATION_SCENES[destination];
 }
 
 function activityCost(courseDaily, slot) {
   return slot === 1 || slot === 2 ? round2(courseDaily * 0.5) : 0.0;
 }
 
-export function buildItinerary(destination, days, major, interests, focus) {
+export function buildItinerary(destination, days, major, interests, focus, researchType = '', requirements = '') {
   const profile = majorProfile(major);
   const modules = interestModules(interests);
-  const scenes = scenesFor(destination);
+  const scenes = scenesFor(destination, researchType);
+  const typeText = researchType ? `按「${researchType}」研学类型` : '';
+  const reqText = String(requirements || '').trim();
   const focusSet = focus && focus.length ? new Set(focus) : new Set(FOCUS_DIMENSIONS);
   const careers = profile.careers;
   const skills = profile.skills;
@@ -186,7 +207,7 @@ export function buildItinerary(destination, days, major, interests, focus) {
     if (d === 1) {
       activities.push({
         time: '09:30', title: '开营破冰 · 研学目标共创', dimension: '职业体验',
-        description: `围绕「${major}」专业方向明确本次研学目标与个人任务清单，完成团队分工。`,
+        description: `围绕「${major}」专业方向${typeText}明确本次研学目标与个人任务清单，完成团队分工。${reqText ? `带队补充需求：${reqText}。` : ''}`,
         cost: 0.0, task: '完成《研学目标与任务清单》并组内宣读',
       });
       activities.push({
@@ -254,7 +275,8 @@ export async function generateResearchItineraryWithLLM(args, env = {}) {
   if (!base || !key) return null;
   const prompt = `你是研学产品设计专家。为大学生设计 ${args.days} 天「${args.destination}」研学行程（${args.season}，${args.people} 名学生 + ${args.teachers} 名老师）。
 专业：${args.major}；职业方向：${args.careers}；兴趣模块：${args.modules}。
-每天 3-4 个活动，覆盖职业体验、专业拓展、硬核技能三类维度，必须可执行、与专业相关、区别于传统旅游。
+研学类型：${args.research_type || '综合研学'}；带队补充需求：${args.requirements || '无'}。
+每天 3-4 个活动，覆盖职业体验、专业拓展、硬核技能三类维度，必须可执行、与专业相关、区别于传统旅游，并尽量呼应研学类型与补充需求。
 仅返回 JSON：{"itinerary":[{"day_number":1,"theme":"主题","activities":[{"time":"09:30","title":"名称","dimension":"职业体验|专业拓展|硬核技能","description":"说明","cost":0.0,"task":"学生任务"}]}]}`;
   try {
     const controller = new AbortController();
@@ -288,13 +310,14 @@ export async function generateResearchItineraryWithLLM(args, env = {}) {
 }
 
 export async function buildResearchPlan(args, env = {}) {
-  const spec = buildSpec(args.major, args.interests, args.focus, args.season);
+  const spec = buildSpec(args.major, args.interests, args.focus, args.season, args.research_type, args.requirements);
   const budget = buildBudget(args.total_budget, args.people, args.teachers, args.season);
   let itinerary = await generateResearchItineraryWithLLM({
     destination: args.destination, days: args.days, major: args.major,
     careers: spec.careers, modules: spec.interest_modules, season: args.season,
     people: args.people, teachers: args.teachers,
+    research_type: args.research_type || '', requirements: args.requirements || '',
   }, env);
-  if (!itinerary) itinerary = buildItinerary(args.destination, args.days, args.major, args.interests, args.focus);
+  if (!itinerary) itinerary = buildItinerary(args.destination, args.days, args.major, args.interests, args.focus, args.research_type, args.requirements);
   return { spec, budget, itinerary };
 }

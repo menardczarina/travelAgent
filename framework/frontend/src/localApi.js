@@ -10,12 +10,13 @@ import { buildResearchPlan } from './research.js';
 import { BUILDERS, MATERIAL_TYPES } from './materials.js';
 
 const DB_KEY = 'travelagent_local_db';
+const DB_VERSION = 2; // 种子数据版本：2 = 井冈山项目替换旧试点项目
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2));
 
 // ---------- localStorage 数据层 ----------
 const SEED_DESTINATIONS = [
   { id: 1, name: '成都', province: '四川', city: '成都', lat: 30.6574, lng: 104.0658, avg_daily_cost: 150.0 },
-  { id: 2, name: '重庆', province: '重庆', city: '重庆', lat: 29.5630, lng: 106.5790, avg_daily_cost: 130.0 },
+  { id: 2, name: '井冈山', province: '江西', city: '井冈山', lat: 26.5730, lng: 114.1780, avg_daily_cost: 145.0 },
   { id: 3, name: '西安', province: '陕西', city: '西安', lat: 34.3416, lng: 108.9398, avg_daily_cost: 140.0 },
   { id: 4, name: '长沙', province: '湖南', city: '长沙', lat: 28.2282, lng: 112.9388, avg_daily_cost: 145.0 },
   { id: 5, name: '武汉', province: '湖北', city: '武汉', lat: 30.5928, lng: 114.3055, avg_daily_cost: 150.0 },
@@ -41,15 +42,18 @@ const SEED_MERCHANTS = [
   { id: 'cd-pt-hotel', destination_id: 1, name: '大慈寺背包客青年旅舍', category: 'lodging', price_level: 68, address: '大慈寺旁', lat: 30.6550, lng: 104.0680, rating: 4.6, is_pingti: 1 },
   { id: 'cd-pt-food', destination_id: 1, name: '奎星楼街老街坊抄手面馆', category: 'food', price_level: 18, address: '奎星楼街老巷', lat: 30.6620, lng: 104.0580, rating: 4.8, is_pingti: 1 },
   { id: 'cd-pt-play', destination_id: 1, name: '人民公园鹤鸣茶社体验', category: 'play', price_level: 25, address: '人民公园内', lat: 30.6520, lng: 104.0530, rating: 4.7, is_pingti: 1 },
-  { id: 'cq-hotel-001', destination_id: 2, name: '解放碑高端江景酒店', category: 'lodging', price_level: 550, address: '解放碑CBD', lat: 29.5640, lng: 106.5800, rating: 4.4, is_pingti: 0 },
-  { id: 'cq-food-001', destination_id: 2, name: '景区网红排队九宫格火锅', category: 'food', price_level: 160, address: '洪崖洞顶层', lat: 29.5650, lng: 106.5820, rating: 4.2, is_pingti: 0 },
-  { id: 'cq-pt-hotel', destination_id: 2, name: '洪崖洞时光太空舱青年旅社', category: 'lodging', price_level: 58, address: '洪崖洞旁崖壁老街', lat: 29.5610, lng: 106.5770, rating: 4.5, is_pingti: 1 },
-  { id: 'cq-pt-food', destination_id: 2, name: '防空洞市井小火锅', category: 'food', price_level: 48, address: '临江支路防空洞内', lat: 29.5590, lng: 106.5720, rating: 4.7, is_pingti: 1 },
-  { id: 'cq-pt-food2', destination_id: 2, name: '山城巷老太婆豌杂面', category: 'food', price_level: 12, address: '山城巷口', lat: 29.5620, lng: 106.5780, rating: 4.9, is_pingti: 1 },
+  { id: 'jgs-hotel-001', destination_id: 2, name: '茨坪景区景观度假酒店', category: 'lodging', price_level: 480, address: '茨坪镇中心', lat: 26.5740, lng: 114.1800, rating: 4.4, is_pingti: 0 },
+  { id: 'jgs-food-001', destination_id: 2, name: '景区红色主题宴席餐厅', category: 'food', price_level: 128, address: '井冈山游客服务中心旁', lat: 26.5735, lng: 114.1795, rating: 4.1, is_pingti: 0 },
+  { id: 'jgs-play-001', destination_id: 2, name: '红色实景演出套票', category: 'play', price_level: 198, address: '井冈山实景演出剧场', lat: 26.5700, lng: 114.1830, rating: 4.0, is_pingti: 0 },
+  { id: 'jgs-pt-hotel', destination_id: 2, name: '茨坪老街研学客栈', category: 'lodging', price_level: 62, address: '茨坪老街', lat: 26.5720, lng: 114.1760, rating: 4.6, is_pingti: 1 },
+  { id: 'jgs-pt-food', destination_id: 2, name: '神山村客家农家菜', category: 'food', price_level: 25, address: '神山村', lat: 26.5810, lng: 114.1620, rating: 4.8, is_pingti: 1 },
+  { id: 'jgs-pt-food2', destination_id: 2, name: '井冈山红米饭南瓜汤', category: 'food', price_level: 15, address: '大井村', lat: 26.5760, lng: 114.1700, rating: 4.9, is_pingti: 1 },
+  { id: 'jgs-pt-play', destination_id: 2, name: '黄洋界徒步研学线路（自助讲解）', category: 'play', price_level: 20, address: '黄洋界哨口', lat: 26.5820, lng: 114.1650, rating: 4.7, is_pingti: 1 },
 ];
 
 function freshDB() {
   return {
+    version: DB_VERSION,
     users: [], destinations: [...SEED_DESTINATIONS], merchants: [...SEED_MERCHANTS],
     travel_plans: [], daily_budgets: [], expenses: [], research_projects: [], research_materials: [],
   };
@@ -60,7 +64,16 @@ function loadDB() {
     const raw = localStorage.getItem(DB_KEY);
     if (raw) {
       const db = JSON.parse(raw);
-      if (db && Array.isArray(db.destinations)) return db;
+      if (db && Array.isArray(db.destinations)) {
+        // 种子字典升级：仅替换目的地与商户，保留用户已有的记账、行程方案与物料数据
+        if (db.version !== DB_VERSION) {
+          db.destinations = [...SEED_DESTINATIONS];
+          db.merchants = [...SEED_MERCHANTS];
+          db.version = DB_VERSION;
+          saveDB(db);
+        }
+        return db;
+      }
     }
   } catch (e) { /* ignore */ }
   const db = freshDB();
@@ -213,6 +226,7 @@ async function handleApi(url, method, body) {
       destination: body.destination_name, days: body.days, major: body.major,
       interests: body.interests || [], focus: body.focus_dimensions || [], season: body.season,
       total_budget: Number(body.total_budget), people: body.people_count || 1, teachers: body.teacher_count || 0,
+      research_type: body.research_type || '', requirements: body.requirements || '',
     }, { DISABLE_LLM: 'true' });
     const id = uuid();
     const project = {

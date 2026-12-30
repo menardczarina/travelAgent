@@ -109,19 +109,25 @@ DESTINATION_SCENES = {
         ("东郊记忆数字文创园", "数字内容企业、短视频基地参观与访谈"),
         ("春熙路商圈", "青年消费市场田野调查与客群访谈"),
     ],
-    "重庆": [
-        ("洪崖洞文旅运营中心", "网红景区运营、客流管理与商业动线观察"),
-        ("磁器口古镇", "古镇文旅业态调研与商户访谈"),
-        ("重庆工业文化博览园", "工业遗产活化与展陈设计案例"),
-        ("816 工程遗址", "红色文旅课程设计与讲解技巧"),
-        ("山城巷", "社区文旅更新与主理人访谈"),
-        ("三峡博物馆", "文创开发与展陈策划研学"),
+    "井冈山": [
+        ("井冈山革命博物馆", "红色展陈叙事与研学课程设计案例"),
+        ("茨坪毛泽东同志旧居", "红色讲解词撰写与现场解说岗位体验"),
+        ("黄洋界哨口", "山岳型景区客流管理与研学动线设计"),
+        ("茅坪八角楼与龙江书院", "红色文旅 IP 与文创衍生开发调研"),
+        ("神山村", "乡村文旅运营、村民共益模式与主理人访谈"),
+        ("大井朱毛旧居与红军标语", "红色史料田野采集与讲解词创作"),
     ],
+}
+
+# 研学类型优先于目的地：策划页显式选择的类型决定使用哪套场景库
+RESEARCH_TYPE_SCENES = {
+    "红色研学": DESTINATION_SCENES["井冈山"],
+    "非遗研学": DESTINATION_SCENES["成都"],
 }
 
 DEFAULT_SCENES = [
     ("当地文旅局/文旅企业", "行业岗位见习与职业访谈"),
-    ("非遗工坊", "传统技艺体验与传承人访谈"),
+    ("研学实践工坊", "地方文化体验与从业者访谈"),
     ("文创园区", "数字文创企业考察"),
     ("知名景区", "景区运营模式调研"),
     ("新媒体直播基地", "短视频与直播实践"),
@@ -169,6 +175,12 @@ def _interest_modules(interests: List[str]) -> List[Dict[str, str]]:
         if name in INTEREST_LIBRARY:
             module, hint = INTEREST_LIBRARY[name]
             modules.append({"name": name, "module": module, "hint": hint})
+        elif str(name).strip():
+            modules.append({
+                "name": name,
+                "module": f"{name}主题探究",
+                "hint": f"围绕「{name}」开展实地调研、案例拆解与成果产出",
+            })
     if not modules:
         for name in ["乡村文旅", "短视频创作"]:
             module, hint = INTEREST_LIBRARY[name]
@@ -176,11 +188,20 @@ def _interest_modules(interests: List[str]) -> List[Dict[str, str]]:
     return modules
 
 
-def build_spec(major: str, interests: List[str], focus: List[str], season: str) -> Dict[str, Any]:
+def build_spec(
+    major: str, interests: List[str], focus: List[str], season: str,
+    research_type: str = "", requirements: str = "",
+) -> Dict[str, Any]:
     profile = _major_profile(major)
     modules = _interest_modules(interests)
+    req_text = str(requirements or "")
+    for _sep in "；;。":
+        req_text = req_text.replace(_sep, chr(10))
+    custom_requirements = [x.strip() for x in req_text.splitlines() if x.strip()]
     return {
         "major": major,
+        "research_type": research_type or "",
+        "custom_requirements": custom_requirements,
         "careers": profile["careers"],
         "interest_modules": [m["module"] for m in modules],
         "hard_skills": profile["skills"],
@@ -219,8 +240,11 @@ def build_budget(total_budget: float, people: int, teachers: int, season: str) -
     }
 
 
-def _scenes_for(destination: str) -> List[tuple]:
-    return DESTINATION_SCENES.get(destination, DEFAULT_SCENES)
+def _scenes_for(destination: str, research_type: str = "") -> List[tuple]:
+    # 自定义目的地不套用其他城市的具体点位，改用通用场景避免串味
+    if destination not in DESTINATION_SCENES:
+        return DEFAULT_SCENES
+    return RESEARCH_TYPE_SCENES.get(research_type) or DESTINATION_SCENES[destination]
 
 
 def _activity_cost(course_daily: float, slot: int) -> float:
@@ -231,10 +255,15 @@ def _activity_cost(course_daily: float, slot: int) -> float:
     return 0.0
 
 
-def build_itinerary(destination: str, days: int, major: str, interests: List[str], focus: List[str]) -> List[Dict[str, Any]]:
+def build_itinerary(
+    destination: str, days: int, major: str, interests: List[str], focus: List[str],
+    research_type: str = "", requirements: str = "",
+) -> List[Dict[str, Any]]:
     profile = _major_profile(major)
     modules = _interest_modules(interests)
-    scenes = _scenes_for(destination)
+    scenes = _scenes_for(destination, research_type)
+    type_text = f"按「{research_type}」研学类型" if research_type else ""
+    req_text = str(requirements or "").strip()
     focus_set = set(focus) if focus else set(FOCUS_DIMENSIONS)
 
     career = profile["careers"]
@@ -261,7 +290,7 @@ def build_itinerary(destination: str, days: int, major: str, interests: List[str
                 "time": "09:30",
                 "title": "开营破冰 · 研学目标共创",
                 "dimension": "职业体验",
-                "description": f"围绕「{major}」专业方向明确本次研学目标与个人任务清单，完成团队分工。",
+                "description": f"围绕「{major}」专业方向{type_text}明确本次研学目标与个人任务清单，完成团队分工。" + (f"带队补充需求：{req_text}。" if req_text else ""),
                 "cost": 0.0,
                 "task": "完成《研学目标与任务清单》并组内宣读",
             })
@@ -337,8 +366,10 @@ async def build_research_plan(
     total_budget: float,
     people: int,
     teachers: int,
+    research_type: str = "",
+    requirements: str = "",
 ) -> Dict[str, Any]:
-    spec = build_spec(major, interests, focus, season)
+    spec = build_spec(major, interests, focus, season, research_type, requirements)
     budget = build_budget(total_budget, people, teachers, season)
 
     itinerary = await generate_research_itinerary_with_llm(
@@ -350,8 +381,10 @@ async def build_research_plan(
         season=season,
         people=people,
         teachers=teachers,
+        research_type=research_type,
+        requirements=requirements,
     )
     if not itinerary:
-        itinerary = build_itinerary(destination, days, major, interests, focus)
+        itinerary = build_itinerary(destination, days, major, interests, focus, research_type, requirements)
 
     return {"spec": spec, "budget": budget, "itinerary": itinerary}

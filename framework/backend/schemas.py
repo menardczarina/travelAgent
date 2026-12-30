@@ -154,6 +154,8 @@ class PlanReportResponse(BaseModel):
 class ResearchPlanCreate(BaseModel):
     user_id: Optional[str] = None
     destination_name: str = Field(..., description="研学目的地")
+    research_type: str = Field("", description="研学类型，如红色研学/非遗研学")
+    requirements: str = Field("", description="带队补充需求描述，用于弥补选项不足")
     days: int = Field(..., ge=1, le=15)
     season: str = Field("平日", description="寒假/暑假/五一/国庆/周末/平日")
     major: str = Field(..., description="学生专业")

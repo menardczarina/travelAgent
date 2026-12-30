@@ -21,14 +21,38 @@ def _e(text: Any) -> str:
     return html.escape(str(text or ""))
 
 
+# 目的地叙事配置：不同研学项目使用各自的品牌与工艺叙事，避免物料文案串味
+DESTINATION_NARRATIVE = {
+    "井冈山": {
+        "brand": "星火征途", "brand_en": "SPARK JOURNEY · 红色研学职业体验",
+        "badge_en": "SPARK JOURNEY · STUDY TOUR", "badge": "红色研学徽章",
+        "hook": "革命旧址寻访与红色讲解员跟岗的快剪", "closing": "星火征途，从井冈山出发。",
+        "slogan": "以专业之名，赴一场红色之约",
+        "notes": ["外环篾金细线环绕，呼应红色研学的星火脉络", "中部经纬编织网格为底纹，叠加结营信息", "色彩取自竹青、篾金与宣纸白，适配校园周边审美"],
+    },
+}
+DEFAULT_NARRATIVE = {
+    "brand": "竹梦新生", "brand_en": "BAMBOO DREAM · 大学生职业体验研学",
+    "badge_en": "BAMBOO DREAM · STUDY TOUR", "badge": "竹纹徽章",
+    "hook": "竹编手指穿篾的快剪", "closing": "竹梦新生，从青神出发。",
+    "slogan": "以专业之名，赴一场职业之约",
+    "notes": ["外环竹青撞色环形边，呼应青神竹编的竹篾经纬", "中部经纬编织网格为底纹，叠加结营信息", "色彩取自竹青、竹黄与宣纸白，适配校园周边审美"],
+}
+
+
+def _narrative(project: Dict[str, Any]) -> Dict[str, Any]:
+    return DESTINATION_NARRATIVE.get(project.get("destination"), DEFAULT_NARRATIVE)
+
+
 def _plan_title(project: Dict[str, Any]) -> str:
-    return f"竹梦新生 · {project['destination']}职业体验研学"
+    return f"{_narrative(project)['brand']} · {project['destination']}职业体验研学"
 
 
 # ==========================================
 # 1. 研学手册（可打印 HTML）
 # ==========================================
 def build_handbook(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+    n = _narrative(project)
     spec = project["spec"]
     budget = project["budget"]
     itinerary = project["itinerary"]
@@ -64,8 +88,12 @@ def build_handbook(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
         for i in budget["items"]
     )
 
+    type_block = f"<p><b>研学类型：</b>{_e(spec.get('research_type', ''))}</p>" if spec.get('research_type') else ""
+    _reqs = spec.get('custom_requirements') or []
+    req_block = ("<h2>补充需求（带队填写）</h2><ul>" + "".join(f"<li>{_e(r)}</li>" for r in _reqs) + "</ul>") if _reqs else ""
+
     body = f"""
-<h1 class="cover-title">竹梦新生</h1>
+<h1 class="cover-title">{_e(n['brand'])}</h1>
 <p class="cover-sub">{_e(project['destination'])} · 大学生职业体验研学手册</p>
 <div class="cover-meta">
   <p>专业方向：{_e(project['major'])}</p>
@@ -85,7 +113,7 @@ def build_handbook(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
   <li>专业拓展：围绕兴趣主题完成田野调研与案例分析；</li>
   <li>硬核技能：掌握 AI 工具、短视频、数据复盘等可迁移技能。</li>
 </ul>
-
+{type_block}{req_block}
 <h2>二、日程总览</h2>
 <table class="grid">
   <thead><tr><th>天</th><th>时间</th><th>活动</th><th>维度</th><th>任务产出</th></tr></thead>
@@ -127,7 +155,7 @@ def build_handbook(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
 <p class="muted">时段提示：{_e('；'.join(spec['season_tips']))}</p>
 
 <h2>八、结营寄语</h2>
-<p>愿你在真实世界的岗位上，看见专业的另一种打开方式。竹梦新生，从青神出发。</p>
+<p>愿你在真实世界的岗位上，看见专业的另一种打开方式。{_e(n['closing'])}</p>
 """
 
     content = f"""<!DOCTYPE html>
@@ -167,6 +195,7 @@ def build_handbook(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
 # 2. 短视频脚本（Markdown 分镜）
 # ==========================================
 def build_video_script(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+    n = _narrative(project)
     spec = project["spec"]
     itinerary = project["itinerary"]
     title = f"{_plan_title(project)}短视频脚本（抖音/视频号 60 秒）"
@@ -175,7 +204,7 @@ def build_video_script(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any
     careers = "、".join(spec["careers"][:2])
 
     shots = [
-        ("1", "3s", "特写", "竹编手指穿篾的快剪 + 字幕“大学专业，还能这样学？”", "钩子：3 秒抓住同专业学生", "手持近景，加轻微快推"),
+        ("1", "3s", "特写", f"{n['hook']} + 字幕“大学专业，还能这样学？”", "钩子：3 秒抓住同专业学生", "手持近景，加轻微快推"),
         ("2", "5s", "中景", f"学生在{project['destination']}工坊门口集合，字幕“{project['days']}天，把课堂搬进真实岗位”", "引出研学主线", "交代环境与人"),
         ("3", "10s", "跟拍", f"岗位见习：{careers} 跟随从业者操作，同期声访谈一句", "职业体验真实感", "同期声收音"),
         ("4", "10s", "快剪", f"{highlights}主题调研：问卷、拍照、记录表特写", "专业拓展有方法", "节奏鼓点卡点"),
@@ -205,7 +234,7 @@ def build_video_script(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any
 > 你的专业，只在教室里学吗？
 > {project['days']} 天，我们把手伸出课本——进工坊、进岗位、进直播间。
 > 跟{careers}学真本事，用 AI 和镜头把成果带走。
-> 竹梦新生，下一期等你。
+> {n['brand']}，下一期等你。
 
 ## 四、字幕与包装
 - 花字关键词：真实岗位 / 硬核技能 / 可带走成果
@@ -214,7 +243,7 @@ def build_video_script(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any
 
 ## 五、发布配文与话题
 - 文案：{project['season']}不躺平，去{project['destination']}做一次“职业体验官”。{project['major']}的同学们，这份研学攻略请收好。
-- 话题标签：#研学 #职业体验 #大学生实践 #竹梦新生 #{project['destination']}研学 #{project['major']}
+- 话题标签：#研学 #职业体验 #大学生实践 #{n['brand']} #{project['destination']}研学 #{project['major']}
 """
     meta = {
         "format": "markdown-storyboard",
@@ -230,6 +259,7 @@ def build_video_script(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any
 # 3. 宣传海报（SVG）
 # ==========================================
 def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+    n = _narrative(project)
     spec = project["spec"]
     budget = project["budget"]
     title = f"{_plan_title(project)}宣传海报"
@@ -263,8 +293,8 @@ def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]
   {leaf(880, 300, 152, 0.9)}
   {leaf(120, 1180, 24, 0.8)}
   {leaf(920, 1080, 196, 1.0)}
-  <text x="90" y="230" font-family="'Noto Serif SC',serif" font-size="96" fill="{CREAM}" letter-spacing="14">竹梦新生</text>
-  <text x="94" y="292" font-family="sans-serif" font-size="30" fill="{BAMBOO}" letter-spacing="6">BAMBOO DREAM · 大学生职业体验研学</text>
+  <text x="90" y="230" font-family="'Noto Serif SC',serif" font-size="96" fill="{CREAM}" letter-spacing="14">{_e(n['brand'])}</text>
+  <text x="94" y="292" font-family="sans-serif" font-size="30" fill="{BAMBOO}" letter-spacing="6">{_e(n['brand_en'])}</text>
   <rect x="90" y="330" width="360" height="4" fill="url(#gold)"/>
 
   <text x="90" y="470" font-family="'Noto Sans SC',sans-serif" font-size="64" font-weight="800" fill="{CREAM}">{dest} · {major}</text>
@@ -288,7 +318,7 @@ def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]
     <image href="{QR_DATA_URI}" x="21" y="8" width="178" height="178" preserveAspectRatio="xMidYMid meet"/>
     <text x="110" y="211" font-size="19" fill="{GREEN}" font-family="sans-serif" text-anchor="middle">扫码咨询报名</text>
   </g>
-  <text x="350" y="1160" font-family="sans-serif" font-size="40" fill="url(#gold)" font-weight="700">以专业之名，赴一场职业之约</text>
+  <text x="350" y="1160" font-family="sans-serif" font-size="40" fill="url(#gold)" font-weight="700">{_e(n['slogan'])}</text>
   <text x="350" y="1216" font-family="sans-serif" font-size="26" fill="#A7BDB0">扫码获取完整研学手册与行程方案</text>
   <text x="90" y="1380" font-family="sans-serif" font-size="22" fill="#7E968A">TravelAgent × 文化与管理学院 · 赛前准备材料</text>
 </svg>"""
@@ -305,9 +335,10 @@ def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]
 # 4. 数字文创原型（SVG）
 # ==========================================
 def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+    n = _narrative(project)
     spec = project["spec"]
     dest = _e(project["destination"])
-    title = f"{_plan_title(project)}数字文创原型（竹纹徽章）"
+    title = f"{_plan_title(project)}数字文创原型（{n['badge']}）"
 
     weave = ""
     for i in range(-8, 9):
@@ -328,12 +359,12 @@ def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[
   <circle cx="400" cy="400" r="306" fill="{CREAM}"/>
   <g clip-path="url(#disc)">{weave}</g>
   <circle cx="400" cy="400" r="230" fill="none" stroke="{GREEN}" stroke-width="3" stroke-dasharray="10 8"/>
-  <text x="400" y="330" text-anchor="middle" font-family="'Noto Serif SC',serif" font-size="58" fill="{GREEN}" letter-spacing="10">竹梦新生</text>
+  <text x="400" y="330" text-anchor="middle" font-family="'Noto Serif SC',serif" font-size="58" fill="{GREEN}" letter-spacing="10">{_e(n['brand'])}</text>
   <text x="400" y="392" text-anchor="middle" font-family="sans-serif" font-size="24" fill="{BAMBOO}" letter-spacing="4">{dest} · 职业体验研学</text>
   <text x="400" y="452" text-anchor="middle" font-family="sans-serif" font-size="26" fill="{GREEN}">{_e(project['major'])} · {_e(project['season'])}</text>
   <text x="400" y="508" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#6C7F73">{_e(' / '.join(spec['interest_modules'][:3]))}</text>
   <g font-family="sans-serif" font-size="17" fill="{GREEN}">
-    <text x="400" y="132" text-anchor="middle" letter-spacing="6">BAMBOO DREAM · STUDY TOUR</text>
+    <text x="400" y="132" text-anchor="middle" letter-spacing="6">{_e(n['badge_en'])}</text>
     <text x="400" y="682" text-anchor="middle" letter-spacing="4">{project['days']} 天 · 真实岗位 · 成果可带走</text>
   </g>
 </svg>"""
@@ -342,11 +373,7 @@ def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[
         "width": 800,
         "height": 800,
         "usage": "徽章/冰箱贴/帆布袋印花原型，可导出 PNG 交印厂打样",
-        "design_notes": [
-            "外环竹青撞色环形边，呼应青神竹编的竹篾经纬",
-            "中部经纬编织网格为底纹，叠加结营信息",
-            "色彩取自竹青、竹黄与宣纸白，适配校园周边审美",
-        ],
+        "design_notes": n['notes'],
     }
     return title, content, meta
 
