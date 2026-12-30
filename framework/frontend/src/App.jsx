@@ -645,74 +645,74 @@ export default function App() {
       
       // 根据风格渲染背景
       if (reportTheme === "cyberpunk") {
-        // 二次元像素 (赛博像素风格)
-        ctx.fillStyle = "#12131a";
+        // 竹韵墨金 (墨绿金线风格)
+        ctx.fillStyle = "#102A20";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
         // 绘制霓虹边框
-        ctx.strokeStyle = "#8b5cf6";
+        ctx.strokeStyle = "#E6C87A";
         ctx.lineWidth = 6;
         ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
         
-        ctx.strokeStyle = "#06b6d4";
+        ctx.strokeStyle = "#C9DAC6";
         ctx.lineWidth = 2;
         ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
 
         // 顶栏标识
-        ctx.fillStyle = "#8b5cf6";
+        ctx.fillStyle = "#E6C87A";
         ctx.fillRect(30, 30, 240, 26);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 12px Noto Sans SC, sans-serif";
+        ctx.fillStyle = "#102A20";
+        ctx.font = "bold 12px Songti SC, SimSun, serif";
         ctx.fillText(" TRAVELAGENT | 聪明旅行家", 40, 48);
 
         // 标题
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 20px Noto Sans SC, sans-serif";
+        ctx.fillStyle = "#F2ECD9";
+        ctx.font = "bold 20px Songti SC, SimSun, serif";
         ctx.fillText(`${userName} 的 ${researchProject?.destination || destination} 战报`, 30, 95);
 
         // 聪明值表盘
         ctx.beginPath();
         ctx.arc(175, 180, 50, 0, 2 * Math.PI);
-        ctx.strokeStyle = "rgba(255,255,255,0.05)";
+        ctx.strokeStyle = "rgba(230,200,122,0.10)";
         ctx.lineWidth = 8;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(175, 180, 50, -0.5 * Math.PI, (2 * (score / 100) - 0.5) * Math.PI);
-        ctx.strokeStyle = "#06b6d4";
+        ctx.strokeStyle = "#C9DAC6";
         ctx.lineWidth = 8;
         ctx.stroke();
 
-        ctx.fillStyle = "#06b6d4";
-        ctx.font = "bold 28px Outfit, sans-serif";
+        ctx.fillStyle = "#C9DAC6";
+        ctx.font = "bold 28px Georgia, serif";
         ctx.textAlign = "center";
         ctx.fillText(score.toString(), 175, 182);
-        ctx.fillStyle = "#9ca3af";
-        ctx.font = "10px Noto Sans SC";
+        ctx.fillStyle = "#A8BFAE";
+        ctx.font = "10px Songti SC, SimSun, serif";
         ctx.fillText("聪明分值", 175, 202);
         ctx.textAlign = "left"; // 还原对齐方式
 
         // 勋章徽章
-        ctx.fillStyle = "rgba(139, 92, 246, 0.2)";
+        ctx.fillStyle = "rgba(230, 200, 122, 0.16)";
         ctx.fillRect(100, 250, 150, 30);
-        ctx.strokeStyle = "#8b5cf6";
+        ctx.strokeStyle = "#E6C87A";
         ctx.strokeRect(100, 250, 150, 30);
-        ctx.fillStyle = "#8b5cf6";
-        ctx.font = "bold 13px Noto Sans SC";
+        ctx.fillStyle = "#E6C87A";
+        ctx.font = "bold 13px Songti SC, SimSun, serif";
         ctx.fillText(badge, 140, 270);
 
         // 财务详情
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "14px Noto Sans SC";
+        ctx.fillStyle = "#F2ECD9";
+        ctx.font = "14px Songti SC, SimSun, serif";
         ctx.fillText(`计划预算: ¥${budget}`, 50, 320);
         ctx.fillText(`实际开销: ¥${actual}`, 50, 350);
         
-        ctx.fillStyle = "#10b981";
-        ctx.font = "bold 16px Noto Sans SC";
+        ctx.fillStyle = "#8FC3A3";
+        ctx.font = "bold 16px Songti SC, SimSun, serif";
         ctx.fillText(`成功省下: ¥${saved}`, 50, 390);
 
         // 二维码区域（真实微信二维码）
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = "#F6F3E7";
         ctx.fillRect(228, 296, 104, 104);
         const qr = getQrImage();
         const paintQr = () => {
@@ -720,71 +720,71 @@ export default function App() {
         };
         if (qr.complete && qr.naturalWidth) paintQr();
         else qr.addEventListener("load", paintQr, { once: true });
-        ctx.fillStyle = "#9ca3af";
-        ctx.font = "9px Noto Sans SC";
+        ctx.fillStyle = "#A8BFAE";
+        ctx.font = "9px Songti SC, SimSun, serif";
         ctx.fillText("扫码测测你的省钱指数", 222, 418);
       } else if (reportTheme === "minimalist") {
         // 极简财务
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = "#F6F3E7";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
-        ctx.strokeStyle = "#e5e7eb";
+        ctx.strokeStyle = "#E3DCC6";
         ctx.lineWidth = 4;
         ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-        ctx.fillStyle = "#1f2937";
-        ctx.font = "bold 18px Noto Sans SC, sans-serif";
+        ctx.fillStyle = "#243B30";
+        ctx.font = "bold 18px Songti SC, SimSun, serif";
         ctx.fillText(`- ${userName} 的旅行复盘 -`, 40, 70);
 
-        ctx.font = "bold 26px Outfit, sans-serif";
+        ctx.font = "bold 26px Georgia, serif";
         ctx.fillText(`性价比评分: ${score} 分`, 40, 120);
         
-        ctx.font = "14px Noto Sans SC";
+        ctx.font = "14px Songti SC, SimSun, serif";
         ctx.fillText(`总预算限额: ¥${budget}`, 40, 170);
         ctx.fillText(`实际出游花费: ¥${actual}`, 40, 200);
         ctx.fillText(`省钱差值: ¥${saved}`, 40, 230);
 
-        ctx.fillStyle = "#e5e7eb";
+        ctx.fillStyle = "#E3DCC6";
         ctx.fillRect(40, 270, 270, 2);
 
-        ctx.fillStyle = "#1f2937";
-        ctx.font = "bold 16px Noto Sans SC";
+        ctx.fillStyle = "#243B30";
+        ctx.font = "bold 16px Songti SC, SimSun, serif";
         ctx.fillText(`荣获勋章: ${badge}`, 40, 310);
-        ctx.font = "italic 12px Noto Sans SC";
-        ctx.fillStyle = "#6b7280";
+        ctx.font = "italic 12px Songti SC, SimSun, serif";
+        ctx.fillStyle = "#6C7F73";
         ctx.fillText("极简视角，让每一笔旅游支出合理透明。", 40, 350);
       } else {
         // 复古国潮
-        ctx.fillStyle = "#8b1e1e";
+        ctx.fillStyle = "#5A2A22";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
         // 绘制金色边框
-        ctx.strokeStyle = "#d97706";
+        ctx.strokeStyle = "#C9A24B";
         ctx.lineWidth = 6;
         ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-        ctx.fillStyle = "#fef3c7";
-        ctx.font = "bold 20px Noto Sans SC, sans-serif";
+        ctx.fillStyle = "#F6F0DC";
+        ctx.font = "bold 20px Songti SC, SimSun, serif";
         ctx.fillText(`🏯 ${userName} · ${researchProject?.destination || destination}之行 🏯`, 30, 75);
 
-        ctx.font = "bold 28px Outfit, sans-serif";
-        ctx.fillStyle = "#f59e0b";
+        ctx.font = "bold 28px Georgia, serif";
+        ctx.fillStyle = "#E6C87A";
         ctx.fillText(`聪明指数: ${score}`, 40, 130);
         
-        ctx.fillStyle = "#fff1f2";
-        ctx.font = "14px Noto Sans SC";
+        ctx.fillStyle = "#F6F0DC";
+        ctx.font = "14px Songti SC, SimSun, serif";
         ctx.fillText(`出行预算: ¥${budget}`, 40, 185);
         ctx.fillText(`实际耗资: ¥${actual}`, 40, 215);
         ctx.fillText(`总计节余: ¥${saved}`, 40, 245);
 
-        ctx.fillStyle = "#d97706";
+        ctx.fillStyle = "#C9A24B";
         ctx.fillRect(40, 280, 270, 2);
 
-        ctx.fillStyle = "#fef3c7";
-        ctx.font = "bold 16px Noto Sans SC";
+        ctx.fillStyle = "#F6F0DC";
+        ctx.font = "bold 16px Songti SC, SimSun, serif";
         ctx.fillText(`敕封勋章: ${badge}`, 40, 320);
-        ctx.font = "italic 12px Noto Sans SC";
-        ctx.fillStyle = "#fca5a5";
+        ctx.font = "italic 12px Songti SC, SimSun, serif";
+        ctx.fillStyle = "#D8A28F";
         ctx.fillText("国潮特色，反向消费，精打细算！", 40, 360);
       }
     }, 100);
@@ -849,8 +849,8 @@ export default function App() {
             <span>21:45</span>
             <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
               <span>5G</span>
-              <div style={{ width: '15px', height: '8px', border: '1px solid rgba(255,255,255,0.4)', borderRadius: '2px', padding: '1px' }}>
-                <div style={{ width: '100%', height: '100%', backgroundColor: 'rgba(255,255,255,0.8)' }}></div>
+              <div style={{ width: '15px', height: '8px', border: '1px solid rgba(230,200,122,0.45)', borderRadius: '2px', padding: '1px' }}>
+                <div style={{ width: '100%', height: '100%', backgroundColor: 'rgba(230,200,122,0.78)' }}></div>
               </div>
             </div>
           </div>
@@ -858,10 +858,10 @@ export default function App() {
           {/* App 头部 */}
           <div className="app-header">
             <div className="app-title">
-              <span>🤖</span> TravelAgent
+              <span>🎋</span> TravelAgent
             </div>
             <div className="db-status">
-              <span className={`status-dot ${isBackendConnected ? 'active' : ''}`} style={{ backgroundColor: isBackendConnected ? '#10b981' : '#f59e0b' }}></span>
+              <span className={`status-dot ${isBackendConnected ? 'active' : ''}`} style={{ backgroundColor: isBackendConnected ? 'var(--color-green)' : 'var(--color-yellow)' }}></span>
               <span>{backendStatus}</span>
             </div>
           </div>
@@ -892,7 +892,7 @@ export default function App() {
             {activeTab === "planning" && (
               <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="glass-card">
-                  <h3 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '12px', background: 'linear-gradient(135deg, #fff, var(--secondary))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '12px', background: 'var(--primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                     行前预算与行程智算
                   </h3>
                   
@@ -928,7 +928,7 @@ export default function App() {
                     )}
                     {recommendedDestinations.length > 0 && (
                       <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>💡 该预算推荐去处（点击快速切换）：</span>
+                        <span style={{ fontSize: '11px', color: 'rgba(242,236,217,0.68)' }}>💡 该预算推荐去处（点击快速切换）：</span>
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '2px' }}>
                           {recommendedDestinations.map(d => (
                             <button
@@ -940,7 +940,7 @@ export default function App() {
                                 fontSize: '11px', 
                                 minWidth: 'auto',
                                 borderRadius: '6px',
-                                border: destination === d.name ? '1px solid var(--primary)' : '1px solid rgba(255,255,255,0.1)'
+                                border: destination === d.name ? '1px solid var(--primary)' : '1px solid rgba(230,200,122,0.22)'
                               }}
                             >
                               {d.name} (日均¥{d.avg_daily_cost})
@@ -981,13 +981,13 @@ export default function App() {
                   <div className="glass-card animate-fade-in" style={{ borderColor: 'var(--primary)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                       <h4 style={{ fontSize: '14px', fontWeight: '700' }}>🗺️ 智能精算路线图</h4>
-                      <span style={{ fontSize: '10px', backgroundColor: 'rgba(139,92,246,0.1)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '10px' }}>
+                      <span style={{ fontSize: '10px', backgroundColor: 'rgba(230,200,122,0.10)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '10px' }}>
                         可行评级: 高
                       </span>
                     </div>
 
                     {/* 每日预算自动拆分可视化 */}
-                    <div style={{ fontSize: '11px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '10px', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '8px', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '11px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '10px', backgroundColor: 'rgba(230,200,122,0.05)', borderRadius: '8px', marginBottom: '12px' }}>
                       <div>🏠 住宿日预算: ¥{currentPlan.daily_budgets[0].lodging_budget}</div>
                       <div>🍔 美食日预算: ¥{currentPlan.daily_budgets[0].food_budget}</div>
                       <div>🚌 交通日预算: ¥{currentPlan.daily_budgets[0].travel_budget}</div>
@@ -1015,9 +1015,9 @@ export default function App() {
                           <div key={index} style={{ display: 'flex', gap: '10px', position: 'relative' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                               <div style={{ fontSize: '10px', fontWeight: 'bold', color: 'var(--secondary)' }}>{act.time}</div>
-                              <div style={{ width: '2px', flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', margin: '4px 0' }}></div>
+                              <div style={{ width: '2px', flex: 1, backgroundColor: 'rgba(230,200,122,0.22)', margin: '4px 0' }}></div>
                             </div>
-                            <div style={{ flex: 1, padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '6px' }}>
+                            <div style={{ flex: 1, padding: '8px', backgroundColor: 'rgba(230,200,122,0.06)', borderRadius: '6px' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '600' }}>
                                 <span>{act.title}</span>
                                 <span style={{ color: 'var(--color-yellow)' }}>¥{act.estimated_cost}</span>
@@ -1036,10 +1036,10 @@ export default function App() {
                                     color: 'var(--secondary)', 
                                     marginTop: '6px',
                                     textDecoration: 'none',
-                                    backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                                    backgroundColor: 'rgba(201, 218, 198, 0.10)',
                                     padding: '2px 8px',
                                     borderRadius: '10px',
-                                    border: '1px solid rgba(6, 182, 212, 0.2)'
+                                    border: '1px solid rgba(201, 218, 198, 0.22)'
                                   }}
                                 >
                                   🔗 预订购买直达
@@ -1078,15 +1078,15 @@ export default function App() {
 
                       {researchProject && (
                         <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
-                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(139,92,246,0.12)', textAlign: 'center' }}>
+                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(230,200,122,0.12)', textAlign: 'center' }}>
                             <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>团队总预算</div>
                             <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--primary)' }}>¥{researchProject.budget.total_budget.toFixed(0)}</div>
                           </div>
-                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(6,182,212,0.12)', textAlign: 'center' }}>
+                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(201,218,198,0.12)', textAlign: 'center' }}>
                             <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>已记账</div>
                             <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--secondary)' }}>¥{totalSpent.toFixed(0)}</div>
                           </div>
-                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', textAlign: 'center' }}>
+                          <div style={{ flex: 1, padding: '8px', borderRadius: '10px', background: 'rgba(230,200,122,0.08)', textAlign: 'center' }}>
                             <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>结余</div>
                             <div style={{ fontSize: '14px', fontWeight: '700', color: totalSpent > researchProject.budget.total_budget ? 'var(--color-red)' : 'var(--color-green)' }}>
                               ¥{(researchProject.budget.total_budget - totalSpent).toFixed(0)}
@@ -1124,7 +1124,7 @@ export default function App() {
 
                             {/* 展开后逐笔显示该分类的记账明细，支持修改与撤回 */}
                             {isOpen && (
-                              <div style={{ marginTop: '8px', padding: '8px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
+                              <div style={{ marginTop: '8px', padding: '8px', borderRadius: '8px', background: 'rgba(230,200,122,0.06)', border: '1px solid var(--border)' }}>
                                 <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '6px' }}>每一笔具体开销</div>
                                 {catExpenses.length === 0 ? (
                                   <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>该分类暂无记账记录</p>
@@ -1201,7 +1201,7 @@ export default function App() {
 
                     {/* LBS平替推荐区（传统行程） */}
                     {!researchProject && (
-                    <div className="glass-card" style={{ border: '1px solid rgba(6, 182, 212, 0.2)' }}>
+                    <div className="glass-card" style={{ border: '1px solid rgba(201, 218, 198, 0.22)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                         <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--secondary)' }}>🔍 周边性价比平替推荐</h4>
                         <select 
@@ -1225,7 +1225,7 @@ export default function App() {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                           {pingtiList.map(item => (
-                            <div key={item.merchant_id} style={{ display: 'flex', gap: '10px', backgroundColor: 'rgba(255,255,255,0.02)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                            <div key={item.merchant_id} style={{ display: 'flex', gap: '10px', backgroundColor: 'rgba(230,200,122,0.05)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border)' }}>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '600' }}>
                                   <span>{item.name}</span>
@@ -1244,11 +1244,11 @@ export default function App() {
                     )}
 
                     {researchProject && (
-                      <div className="glass-card" style={{ border: '1px solid rgba(6, 182, 212, 0.2)' }}>
+                      <div className="glass-card" style={{ border: '1px solid rgba(201, 218, 198, 0.22)' }}>
                         <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--secondary)', marginBottom: '10px' }}>🎋 研学物料采购参考</h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                           {MOCK_MERCHANTS.filter(m => m.category === 'material' && m.destination_id === (researchProject.destination === '重庆' ? 2 : 1)).map(m => (
-                            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(230,200,122,0.05)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                               <div style={{ flex: 1 }}>
                                 <div style={{ fontSize: '12px', fontWeight: '600' }}>{m.name}</div>
                                 <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>📍 {m.address} | ⭐ {m.rating}</div>
@@ -1277,15 +1277,15 @@ export default function App() {
                     <div className="glass-card">
                       <h3 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>🧾 研学预算总览</h3>
                       <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(139,92,246,0.12)', textAlign: 'center' }}>
+                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(230,200,122,0.12)', textAlign: 'center' }}>
                           <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>团队总预算</div>
                           <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--primary)' }}>¥{researchProject.budget.total_budget.toFixed(0)}</div>
                         </div>
-                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(6,182,212,0.12)', textAlign: 'center' }}>
+                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(201,218,198,0.12)', textAlign: 'center' }}>
                           <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>人均预算</div>
                           <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--secondary)' }}>¥{researchProject.budget.per_person.toFixed(0)}</div>
                         </div>
-                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', textAlign: 'center' }}>
+                        <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(230,200,122,0.08)', textAlign: 'center' }}>
                           <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>规模</div>
                           <div style={{ fontSize: '13px', fontWeight: '700', marginTop: '3px' }}>{researchProject.people_count}生+{researchProject.teacher_count}师</div>
                         </div>
@@ -1303,7 +1303,7 @@ export default function App() {
                             <span style={{ color: 'var(--text-muted)' }}>¥{it.amount.toFixed(0)} · {(it.ratio * 100).toFixed(0)}%</span>
                           </div>
                           <div className="progress-bar-container" style={{ height: '5px' }}>
-                            <div className="progress-bar-fill" style={{ width: `${it.ratio * 100}%`, background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }} />
+                            <div className="progress-bar-fill" style={{ width: `${it.ratio * 100}%`, background: 'linear-gradient(90deg, #B99A57, #E6C87A)' }} />
                           </div>
                         </div>
                       ))}
@@ -1322,7 +1322,7 @@ export default function App() {
                       <div style={{ position: 'relative', width: '120px', height: '120px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                         {/* 圆环 SVG */}
                         <svg width="120" height="120" viewBox="0 0 120 120" style={{ transform: 'rotate(-90deg)' }}>
-                          <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="8" />
+                          <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(230,200,122,0.10)" strokeWidth="8" />
                           <circle 
                             cx="60" 
                             cy="60" 
@@ -1342,12 +1342,12 @@ export default function App() {
                           </defs>
                         </svg>
                         <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <span style={{ fontSize: '28px', fontWeight: '800', color: '#fff' }}>{reportData.smart_score}</span>
+                          <span style={{ fontSize: '28px', fontWeight: '800', color: 'var(--text-main)' }}>{reportData.smart_score}</span>
                           <span style={{ fontSize: '9px', color: 'var(--text-muted)' }}>聪明分值</span>
                         </div>
                       </div>
 
-                      <div style={{ backgroundColor: 'var(--primary-glow)', border: '1px solid var(--primary)', padding: '4px 14px', borderRadius: '30px', fontSize: '12px', fontWeight: '700', color: '#fff' }}>
+                      <div style={{ backgroundColor: 'var(--primary-glow)', border: '1px solid var(--primary)', padding: '4px 14px', borderRadius: '30px', fontSize: '12px', fontWeight: '700', color: 'var(--text-main)' }}>
                         👑 {reportData.badge}
                       </div>
 
@@ -1374,11 +1374,11 @@ export default function App() {
                               </span>
                               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                 {/* 预算条 */}
-                                <div style={{ height: '5px', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: '4px' }}>
+                                <div style={{ height: '5px', backgroundColor: 'rgba(230,200,122,0.12)', borderRadius: '4px' }}>
                                   <div style={{ width: `${budgetWidth}%`, height: '100%', backgroundColor: 'var(--text-muted)', borderRadius: '4px' }}></div>
                                 </div>
                                 {/* 实际消费条 */}
-                                <div style={{ height: '5px', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: '4px' }}>
+                                <div style={{ height: '5px', backgroundColor: 'rgba(230,200,122,0.12)', borderRadius: '4px' }}>
                                   <div style={{ width: `${spentWidth}%`, height: '100%', backgroundColor: data.spent > data.budget ? 'var(--color-red)' : 'var(--color-green)', borderRadius: '4px' }}></div>
                                 </div>
                               </div>
@@ -1403,7 +1403,7 @@ export default function App() {
             {activeTab === "database" && (
               <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="glass-card" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '20px' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg, #E6C87A 0%, #C9DAC6 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '20px' }}>
                     🦊
                   </div>
                   <div>
@@ -1416,14 +1416,14 @@ export default function App() {
                 <div className="glass-card">
                   <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px' }}>📜 个人历史行程列表</h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ padding: '8px', backgroundColor: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
+                    <div style={{ padding: '8px', backgroundColor: 'rgba(230,200,122,0.035)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600' }}>
                         <span>重庆 3天自由行</span>
                         <span style={{ color: 'var(--color-green)' }}>省 ¥80</span>
                       </div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>预算: ¥1200 | 实际花费: ¥1120 | 聪明分: 96分</div>
                     </div>
-                    <div style={{ padding: '8px', backgroundColor: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
+                    <div style={{ padding: '8px', backgroundColor: 'rgba(230,200,122,0.035)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600' }}>
                         <span>成都 2天吃货特工</span>
                         <span style={{ color: 'var(--color-green)' }}>省 ¥45</span>
@@ -1449,7 +1449,7 @@ export default function App() {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {dbResults.map(m => (
-                      <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--border)' }}>
+                      <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', backgroundColor: 'rgba(230,200,122,0.035)', borderRadius: '6px', border: '1px solid var(--border)' }}>
                         <div>
                           <div style={{ fontSize: '12px', fontWeight: '600' }}>{m.name}</div>
                           <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>类别: {CATEGORY_LABELS[m.category] || "其他"} | ⭐ {m.rating}</div>
@@ -1495,13 +1495,13 @@ export default function App() {
             <div className="alert-overlay">
               <div className={`alert-modal ${alertState.level}`}>
                 <div style={{ fontSize: '40px' }}>{alertState.level === 'red' ? '🚨' : '⚠️'}</div>
-                <h4 style={{ fontSize: '16px', fontWeight: 'bold', color: '#fff' }}>
+                <h4 style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--text-main)' }}>
                   {alertState.level === 'red' ? '预算熔断警告' : '预算告警提示'}
                 </h4>
-                <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.8)', lineHeight: '1.6' }}>{alertState.message}</p>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>{alertState.message}</p>
                 <button 
                   className="btn-primary" 
-                  style={{ background: '#333', boxShadow: 'none', padding: '8px 24px', fontSize: '12px', width: 'auto' }}
+                  style={{ background: 'var(--cream)', color: 'var(--text-dark)', borderColor: 'var(--primary)', boxShadow: 'none', padding: '8px 24px', fontSize: '12px', width: 'auto' }}
                   onClick={() => setAlertState({ visible: false, level: "", message: "", category: "" })}
                 >
                   我知道了
@@ -1513,10 +1513,10 @@ export default function App() {
           {/* 战报海报分享弹窗 */}
           {showShareModal && (
             <div className="alert-overlay" style={{ zIndex: 1000 }}>
-              <div className="glass-card" style={{ width: '100%', maxWidth: '330px', display: 'flex', flexDirection: 'column', gap: '16px', backgroundColor: '#111218' }}>
+              <div className="glass-card" style={{ width: '100%', maxWidth: '330px', display: 'flex', flexDirection: 'column', gap: '16px', backgroundColor: '#123025' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '13px', fontWeight: 'bold' }}>🎨 社交分享海报预览</span>
-                  <button style={{ border: 'none', background: 'none', color: '#666', fontSize: '16px', cursor: 'pointer' }} onClick={() => setShowShareModal(false)}>×</button>
+                  <button style={{ border: 'none', background: 'none', color: 'var(--text-muted)', fontSize: '16px', cursor: 'pointer' }} onClick={() => setShowShareModal(false)}>×</button>
                 </div>
                 
                 {/* 海报绘图 Canvas */}
@@ -1524,7 +1524,7 @@ export default function App() {
                   ref={canvasRef} 
                   width="350" 
                   height="450" 
-                  style={{ width: '100%', height: '320px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', backgroundColor: '#16171e' }}
+                  style={{ width: '100%', height: '320px', borderRadius: '8px', border: '1px solid rgba(230,200,122,0.10)', backgroundColor: '#102A20' }}
                 />
 
                 <div style={{ display: 'flex', gap: '8px', fontSize: '10px' }}>
@@ -1532,7 +1532,7 @@ export default function App() {
                     className={`tag-btn ${reportTheme === 'cyberpunk' ? 'active' : ''}`}
                     onClick={() => { setReportTheme("cyberpunk"); setTimeout(drawShareReport, 10); }}
                   >
-                    二次元像素
+                    竹韵墨金
                   </button>
                   <button 
                     className={`tag-btn ${reportTheme === 'minimalist' ? 'active' : ''}`}

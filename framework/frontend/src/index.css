@@ -1,34 +1,36 @@
 :root {
-  /* HSL Tailored Palette - Sleek Dark Mode */
-  --bg-app: #090a0f;
-  --bg-phone: #12131a;
-  --bg-card: rgba(30, 32, 45, 0.7);
-  --bg-card-hover: rgba(40, 43, 60, 0.85);
-  
-  --primary: hsl(260, 85%, 65%);
-  --primary-glow: rgba(139, 92, 246, 0.3);
-  --secondary: hsl(190, 90%, 50%);
-  --secondary-glow: rgba(6, 182, 212, 0.3);
-  
-  --text-main: #f3f4f6;
-  --text-muted: #9ca3af;
-  --text-dark: #1f2937;
-  
-  --border: rgba(255, 255, 255, 0.08);
-  --border-focus: rgba(139, 92, 246, 0.5);
-  
-  /* Alert colors */
-  --color-green: #10b981;
-  --color-yellow: #f59e0b;
-  --color-red: #ef4444;
-  
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 24px;
-  --radius-xl: 36px;
-  
-  --font-display: 'Outfit', 'Noto Sans SC', sans-serif;
-  --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+  /* 青神竹编 · 非遗古典色系：深墨绿底、篾金文字、细金线分隔 */
+  --bg-app: #0A1F18;
+  --bg-phone: #102A20;
+  --bg-card: rgba(20, 55, 41, 0.72);
+  --bg-card-hover: rgba(26, 66, 49, 0.92);
+
+  --primary: #E6C87A;          /* 篾金：主强调色 */
+  --primary-glow: rgba(230, 200, 122, 0.16);
+  --secondary: #C9DAC6;        /* 竹青：次强调色 */
+  --secondary-glow: rgba(201, 218, 198, 0.14);
+
+  --text-main: #F2ECD9;        /* 米白 */
+  --text-muted: #A8BFAE;       /* 灰竹青 */
+  --text-dark: #102A20;
+
+  --border: rgba(230, 200, 122, 0.24);
+  --border-focus: rgba(230, 200, 122, 0.70);
+  --gold-line: rgba(230, 200, 122, 0.42);
+  --cream: #EBD9A8;            /* 高亮标签底色 */
+
+  /* 语义色（低饱和，融入整体色系） */
+  --color-green: #8FC3A3;
+  --color-yellow: #E6C87A;
+  --color-red: #C97D68;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
+
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --shadow-premium: 0 12px 30px -14px rgba(0, 0, 0, 0.65);
 }
 
 * {
@@ -40,6 +42,11 @@
 
 body {
   background-color: var(--bg-app);
+  /* 极淡的竹编经纬纹理 + 中央暖绿晕染 */
+  background-image:
+    repeating-linear-gradient(0deg, rgba(230, 200, 122, 0.026) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(90deg, rgba(230, 200, 122, 0.026) 0 1px, transparent 1px 9px),
+    radial-gradient(ellipse at 50% 42%, #15382A 0%, #0A1F18 76%);
   color: var(--text-main);
   min-height: 100vh;
   display: flex;
@@ -56,7 +63,7 @@ body {
   align-items: center;
 }
 
-/* Background floating abstract ambient blobs */
+/* 背景氛围：暖金与竹青的极淡晕光，替代原先的霓虹色块 */
 .ambient-bg {
   position: absolute;
   top: 0;
@@ -73,8 +80,8 @@ body {
   width: 400px;
   height: 400px;
   border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.25;
+  filter: blur(130px);
+  opacity: 0.09;
   animation: float 20s infinite alternate ease-in-out;
 }
 
@@ -85,7 +92,7 @@ body {
 }
 
 .blob-2 {
-  background: var(--secondary);
+  background: #7FAE8C;
   bottom: -10%;
   right: 10%;
   animation-delay: -5s;
@@ -100,19 +107,19 @@ body {
   }
 }
 
-/* Phone Mockup Frame */
+/* 手机外壳：深墨绿 + 细金边，收敛圆角以贴近古典方正感 */
 .phone-wrapper {
   position: relative;
   z-index: 10;
   width: 385px;
   max-width: calc(100vw - 24px);
   height: min(780px, calc(100vh - 32px));
-  background-color: #000;
-  border: 10px solid #22252a;
-  border-radius: 48px;
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9), 
-              0 0 0 1px rgba(255, 255, 255, 0.05),
-              inset 0 0 10px rgba(255, 255, 255, 0.1);
+  background-color: #0A1F18;
+  border: 8px solid #1C3A2B;
+  border-radius: 28px;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.88),
+              0 0 0 1px var(--gold-line),
+              inset 0 0 0 1px rgba(230, 200, 122, 0.10);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -121,6 +128,9 @@ body {
 .phone-screen {
   flex: 1;
   background-color: var(--bg-phone);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(230, 200, 122, 0.018) 0 1px, transparent 1px 11px),
+    repeating-linear-gradient(90deg, rgba(230, 200, 122, 0.018) 0 1px, transparent 1px 11px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -135,9 +145,11 @@ body {
   transform: translateX(-50%);
   width: 110px;
   height: 24px;
-  background-color: #000;
-  border-bottom-left-radius: 16px;
-  border-bottom-right-radius: 16px;
+  background-color: #0A1F18;
+  border: 1px solid rgba(230, 200, 122, 0.18);
+  border-top: none;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
   z-index: 999;
 }
 
@@ -150,34 +162,30 @@ body {
   align-items: center;
   font-size: 11px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-muted);
   z-index: 99;
 }
 
-/* App Header */
+/* App Header：底部一道细金线，对应参考图顶部导航下方的分隔线 */
 .app-header {
   height: 54px;
   padding: 0 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--border);
-  background-color: rgba(18, 19, 26, 0.85);
-  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--gold-line);
+  background-color: rgba(16, 42, 32, 0.92);
   z-index: 98;
 }
 
 .app-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 1.2px;
   display: flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #fff 40%, var(--secondary) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--primary);
 }
 
 .db-status {
@@ -186,7 +194,7 @@ body {
   gap: 4px;
   font-size: 10px;
   color: var(--text-muted);
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: rgba(230, 200, 122, 0.05);
   padding: 3px 8px;
   border-radius: 20px;
   border: 1px solid var(--border);
@@ -200,7 +208,7 @@ body {
 
 .status-dot.active {
   background-color: var(--color-green);
-  box-shadow: 0 0 8px var(--color-green);
+  box-shadow: 0 0 6px rgba(143, 195, 163, 0.5);
 }
 
 /* Scrollable Main Area */
@@ -217,21 +225,20 @@ body {
   width: 4px;
 }
 .app-content::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(230, 200, 122, 0.22);
   border-radius: 4px;
 }
 
-/* Navigation Bar */
+/* Navigation Bar：深绿底 + 顶部细金线；选中项为米金底描边标签 */
 .nav-bar {
   height: 64px;
   flex-shrink: 0;
-  background-color: rgba(18, 19, 26, 0.9);
-  backdrop-filter: blur(15px);
-  border-top: 1px solid var(--border);
+  background-color: rgba(12, 34, 26, 0.96);
+  border-top: 1px solid var(--gold-line);
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding-bottom: 8px;
+  padding: 0 6px 8px;
   z-index: 99;
 }
 
@@ -246,17 +253,25 @@ body {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   font-size: 10px;
   font-weight: 500;
+  letter-spacing: 0.5px;
   width: 60px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 4px;
 }
 
-.nav-item:hover, .nav-item.active {
-  color: var(--secondary);
+.nav-item:hover {
+  color: var(--primary);
+}
+
+.nav-item.active {
+  color: var(--text-dark);
+  background-color: var(--cream);
+  border-color: var(--primary);
 }
 
 .nav-item.active .nav-icon {
-  transform: translateY(-2px);
-  color: var(--secondary);
-  filter: drop-shadow(0 0 5px var(--secondary-glow));
+  transform: translateY(-1px);
 }
 
 .nav-icon {
@@ -265,11 +280,9 @@ body {
   transition: transform 0.3s;
 }
 
-/* Glassmorphism Cards */
+/* 卡片：深绿底 + 细金描边，不用霓虹玻璃发光 */
 .glass-card {
   background: var(--bg-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 16px;
@@ -279,26 +292,31 @@ body {
 
 .glass-card:hover {
   background: var(--bg-card-hover);
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: var(--gold-line);
 }
 
-/* Gradient buttons */
+/* 主按钮：米金底 + 深绿字，仿参考图中"非遗与科技"高亮标签 */
 .btn-primary {
   width: 100%;
   padding: 12px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
-  color: #fff;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary);
+  background: var(--cream);
+  color: var(--text-dark);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 1px;
   cursor: pointer;
-  box-shadow: 0 4px 15px var(--primary-glow);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
+}
+
+.btn-primary:hover {
+  background: #F3E4BC;
 }
 
 .btn-primary:active {
@@ -307,8 +325,9 @@ body {
 }
 
 .btn-primary:disabled {
-  background: #333;
-  color: #666;
+  background: #224231;
+  border-color: rgba(230, 200, 122, 0.22);
+  color: #7E968A;
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -324,14 +343,13 @@ body {
 .form-label {
   font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
+  color: var(--primary);
+  letter-spacing: 1px;
 }
 
 .form-input {
   width: 100%;
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: rgba(10, 31, 24, 0.55);
   border: 1px solid var(--border);
   padding: 10px 14px;
   border-radius: var(--radius-sm);
@@ -346,23 +364,22 @@ body {
   box-shadow: 0 0 0 1px var(--primary-glow);
 }
 
-/* 原生下拉选择：深色面板 + 高对比文字，解决白底白字看不清的问题。
+/* 原生下拉选择：深绿面板 + 高对比米色文字。
    不覆盖 :hover / :checked 背景，保留系统默认的蓝色高亮。 */
 select {
   color-scheme: dark;
 }
 select option {
-  background-color: #1b1d28;
-  color: #f3f4f6;
+  background-color: #123025;
+  color: #F2ECD9;
   font-size: 13px;
   padding: 6px 8px;
 }
-/* 内联样式的下拉（如平替筛选）也保证选项可读 */
 select option:disabled {
-  color: #9ca3af;
+  color: #A8BFAE;
 }
 
-/* Tags selection styling */
+/* 标签：细金线描边，选中为米金底深绿字 */
 .tag-container {
   display: flex;
   flex-wrap: wrap;
@@ -371,14 +388,19 @@ select option:disabled {
 
 .tag-btn {
   padding: 6px 12px;
-  border-radius: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background-color: rgba(255, 255, 255, 0.03);
-  /* 提高未选中态对比度，保证各类标签/选项看得清楚 */
-  color: #e5e7eb;
+  border-radius: 3px;
+  border: 1px solid var(--gold-line);
+  background-color: rgba(230, 200, 122, 0.04);
+  color: var(--text-main);
   font-size: 11px;
+  letter-spacing: 0.5px;
   cursor: pointer;
   transition: all 0.2s;
+}
+
+.tag-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .tag-btn:disabled {
@@ -387,10 +409,10 @@ select option:disabled {
 }
 
 .tag-btn.active {
-  background-color: var(--primary);
+  background-color: var(--cream);
   border-color: var(--primary);
-  color: #fff;
-  box-shadow: 0 0 10px var(--primary-glow);
+  color: var(--text-dark);
+  font-weight: 700;
 }
 
 /* Animations */
@@ -412,8 +434,8 @@ select option:disabled {
 /* Budget visual progress bars */
 .progress-bar-container {
   height: 6px;
-  background-color: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
+  background-color: rgba(230, 200, 122, 0.10);
+  border-radius: 3px;
   overflow: hidden;
   margin-top: 6px;
   margin-bottom: 2px;
@@ -421,7 +443,7 @@ select option:disabled {
 
 .progress-bar-fill {
   height: 100%;
-  border-radius: 4px;
+  border-radius: 3px;
   transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -432,7 +454,7 @@ select option:disabled {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.75);
+  background-color: rgba(6, 20, 15, 0.82);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -449,17 +471,18 @@ select option:disabled {
   align-items: center;
   text-align: center;
   gap: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #123025;
+  border: 1px solid var(--gold-line);
   animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 .alert-modal.yellow {
-  background: linear-gradient(135deg, #2b200b 0%, #171104 100%);
+  background: linear-gradient(135deg, #1B3A28 0%, #102A20 100%);
   border-color: var(--color-yellow);
 }
 
 .alert-modal.red {
-  background: linear-gradient(135deg, #2c1010 0%, #1a0808 100%);
+  background: linear-gradient(135deg, #3A231D 0%, #1A1512 100%);
   border-color: var(--color-red);
 }
 
@@ -475,10 +498,10 @@ select option:disabled {
 }
 
 /* 研学物料脚本预览 */
-.script-preview h2 { font-size: 15px; margin: 12px 0 6px; color: var(--secondary); }
-.script-preview h3 { font-size: 13px; margin: 10px 0 5px; color: var(--primary); }
+.script-preview h2 { font-size: 15px; margin: 12px 0 6px; color: var(--primary); }
+.script-preview h3 { font-size: 13px; margin: 10px 0 5px; color: var(--secondary); }
 .script-preview blockquote {
-  border-left: 3px solid var(--primary);
+  border-left: 2px solid var(--primary);
   padding-left: 8px;
   color: var(--text-muted);
   margin: 4px 0;

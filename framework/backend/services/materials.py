@@ -2,9 +2,9 @@ import html
 from typing import Any, Dict, Tuple
 from .qr_data import QR_DATA_URI
 
-GREEN = "#0F3D2E"
-BAMBOO = "#4DA167"
-GOLD = "#E8C766"
+GREEN = "#102A20"
+BAMBOO = "#8FC3A3"
+GOLD = "#E6C87A"
 CREAM = "#F6F3E7"
 
 MATERIAL_TYPES = ["handbook", "video_script", "poster", "cultural_product"]

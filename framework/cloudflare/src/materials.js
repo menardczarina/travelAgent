@@ -4,9 +4,9 @@
 // ==========================================
 import { QR_DATA_URI } from './qrData';
 
-const GREEN = '#0F3D2E';
-const BAMBOO = '#4DA167';
-const GOLD = '#E8C766';
+const GREEN = '#102A20';
+const BAMBOO = '#8FC3A3';
+const GOLD = '#E6C87A';
 const CREAM = '#F6F3E7';
 
 export const MATERIAL_TYPES = ['handbook', 'video_script', 'poster', 'cultural_product'];

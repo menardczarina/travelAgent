@@ -13,9 +13,9 @@ const SEASONS = ['寒假', '暑假', '五一', '国庆', '周末', '平日'];
 const FOCUS = ['职业体验', '专业拓展', '硬核技能'];
 
 const DIMENSION_STYLE = {
-  '职业体验': { color: 'var(--primary)', bg: 'rgba(139,92,246,0.18)' },
-  '专业拓展': { color: 'var(--secondary)', bg: 'rgba(6,182,212,0.18)' },
-  '硬核技能': { color: 'var(--color-yellow)', bg: 'rgba(245,158,11,0.18)' },
+  '职业体验': { color: 'var(--primary)', bg: 'rgba(230,200,122,0.14)' },
+  '专业拓展': { color: 'var(--secondary)', bg: 'rgba(201,218,198,0.14)' },
+  '硬核技能': { color: 'var(--color-yellow)', bg: 'rgba(230,200,122,0.14)' },
 };
 
 function toggle(list, value) {
@@ -167,7 +167,7 @@ export default function ResearchPlanner({ apiBase, project, onProjectChange, onO
               <div>兴趣模块：{project.spec.interest_modules.join(' / ')}</div>
               <div>硬核技能：{project.spec.hard_skills.join(' / ')}</div>
             </div>
-            <div style={{ marginTop: '10px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(245,158,11,0.1)', fontSize: '11px', color: 'var(--color-yellow)', lineHeight: '1.7' }}>
+            <div style={{ marginTop: '10px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(230,200,122,0.10)', fontSize: '11px', color: 'var(--color-yellow)', lineHeight: '1.7' }}>
               {project.spec.season_tips.map((t) => <div key={t}>· {t}</div>)}
             </div>
             <button className="btn-primary" style={{ marginTop: '12px' }} onClick={onOpenMaterials}>
@@ -184,15 +184,15 @@ export default function ResearchPlanner({ apiBase, project, onProjectChange, onO
               <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>系数 {project.budget.season_factor.toFixed(2)}</span>
             </div>
             <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
-              <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(139,92,246,0.12)', textAlign: 'center' }}>
+              <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(230,200,122,0.12)', textAlign: 'center' }}>
                 <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>人均</div>
                 <div style={{ fontSize: '20px', fontWeight: '700', color: 'var(--primary)' }}>¥{project.budget.per_person.toFixed(0)}</div>
               </div>
-              <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(6,182,212,0.12)', textAlign: 'center' }}>
+              <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(201,218,198,0.12)', textAlign: 'center' }}>
                 <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>团队总价</div>
                 <div style={{ fontSize: '20px', fontWeight: '700', color: 'var(--secondary)' }}>¥{project.budget.total_budget.toFixed(0)}</div>
               </div>
-              <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', textAlign: 'center' }}>
+              <div style={{ flex: 1, padding: '10px', borderRadius: '10px', background: 'rgba(230,200,122,0.08)', textAlign: 'center' }}>
                 <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>规模</div>
                 <div style={{ fontSize: '14px', fontWeight: '700', marginTop: '4px' }}>{project.people_count}生+{project.teacher_count}师</div>
               </div>
@@ -204,7 +204,7 @@ export default function ResearchPlanner({ apiBase, project, onProjectChange, onO
                   <span style={{ color: 'var(--text-muted)' }}>¥{item.amount.toFixed(0)} · {(item.ratio * 100).toFixed(0)}%</span>
                 </div>
                 <div className="progress-bar-container" style={{ height: '5px' }}>
-                  <div className="progress-bar-fill" style={{ width: `${item.ratio * 100}%`, background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }} />
+                  <div className="progress-bar-fill" style={{ width: `${item.ratio * 100}%`, background: 'linear-gradient(90deg, #B99A57, #E6C87A)' }} />
                 </div>
               </div>
             ))}
