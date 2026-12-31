@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ResearchPlanner from './ResearchPlanner';
 import MaterialsStudio from './MaterialsStudio';
+import ProfileCenter, { loadProfile } from './ProfileCenter';
 import { QR_DATA_URI } from './qrData';
 
 // 微信二维码图片（内联 data URI，供社交战报 Canvas 绘制，避免跨域污染画布）
@@ -57,7 +58,8 @@ export default function App() {
   // 系统基本状态
   // ==========================================
   const [userId, setUserId] = useState("user-z-xiaomeng");
-  const [userName, setUserName] = useState("晓萌");
+  const [profile, setProfile] = useState(loadProfile);
+  const [userName, setUserName] = useState(profile.name || "晓萌");
   const [activeTab, setActiveTab] = useState("research"); // research, materials, monitoring, report, database
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [backendStatus, setBackendStatus] = useState("连接中...");
@@ -1409,19 +1411,14 @@ export default function App() {
             {/* TAB 4: 个人中心与物价查阅 */}
             {activeTab === "database" && (
               <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div className="glass-card" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg, #E6C87A 0%, #C9DAC6 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '20px' }}>
-                    🦊
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: '15px', fontWeight: '700' }}>旅行者 - {userName}</h3>
-                    <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>买方中立俱乐部会员</p>
-                  </div>
-                </div>
+                <ProfileCenter
+                  profile={profile}
+                  onSave={(p) => { setProfile(p); setUserName(p.name || "晓萌"); }}
+                />
 
                 {/* 个人出行历史 */}
                 <div className="glass-card">
-                  <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px' }}>📜 个人历史行程列表</h4>
+                  <h4 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px' }}>📜 研学足迹</h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ padding: '8px', backgroundColor: 'rgba(230,200,122,0.035)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600' }}>
@@ -1432,7 +1429,7 @@ export default function App() {
                     </div>
                     <div style={{ padding: '8px', backgroundColor: 'rgba(230,200,122,0.035)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '600' }}>
-                        <span>成都 2天吃货特工</span>
+                        <span>成都 2天青神竹编研学</span>
                         <span style={{ color: 'var(--color-green)' }}>省 ¥45</span>
                       </div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>预算: ¥800 | 实际花费: ¥755 | 聪明分: 88分</div>
@@ -1493,7 +1490,7 @@ export default function App() {
             </div>
             <div className={`nav-item ${activeTab === 'database' ? 'active' : ''}`} onClick={() => setActiveTab("database")}>
               <span className="nav-icon" style={{ fontSize: '20px' }}>👤</span>
-              <span>物价库</span>
+              <span>个人中心</span>
             </div>
           </div>
 

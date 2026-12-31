@@ -24,19 +24,19 @@ def _e(text: Any) -> str:
 # 目的地叙事配置：不同研学项目使用各自的品牌与工艺叙事，避免物料文案串味
 DESTINATION_NARRATIVE = {
     "井冈山": {
-        "brand": "星火征途", "brand_en": "SPARK JOURNEY · 红色研学职业体验",
+        "brand": "星火征途", "brand_en": "SPARK JOURNEY · 红色研学职业体验", "emblem": "star",
         "badge_en": "SPARK JOURNEY · STUDY TOUR", "badge": "红色研学徽章",
         "hook": "革命旧址寻访与红色讲解员跟岗的快剪", "closing": "星火征途，从井冈山出发。",
         "slogan": "以专业之名，赴一场红色之约",
-        "notes": ["外环篾金细线环绕，呼应红色研学的星火脉络", "中部经纬编织网格为底纹，叠加结营信息", "色彩取自竹青、篾金与宣纸白，适配校园周边审美"],
+        "notes": ["外环篾金 48 刻线与星芒底纹，呼应红色研学的星火脉络", "弧形英文与结营信息沿圆环排布，中央篾金宋体品牌字为视觉焦点", "深墨绿主盘配米金细线，适配徽章 / 冰箱贴 / 帆布袋印花"],
     },
 }
 DEFAULT_NARRATIVE = {
-    "brand": "竹梦新生", "brand_en": "BAMBOO DREAM · 大学生职业体验研学",
+    "brand": "竹梦新生", "brand_en": "BAMBOO DREAM · 大学生职业体验研学", "emblem": "bamboo",
     "badge_en": "BAMBOO DREAM · STUDY TOUR", "badge": "竹纹徽章",
     "hook": "竹编手指穿篾的快剪", "closing": "竹梦新生，从青神出发。",
     "slogan": "以专业之名，赴一场职业之约",
-    "notes": ["外环竹青撞色环形边，呼应青神竹编的竹篾经纬", "中部经纬编织网格为底纹，叠加结营信息", "色彩取自竹青、竹黄与宣纸白，适配校园周边审美"],
+    "notes": ["外环篾金 48 刻线与竹叶徽记，呼应青神竹编的经纬秩序", "弧形英文与结营信息沿圆环排布，中央篾金宋体品牌字为视觉焦点", "深墨绿主盘配米金细线，适配徽章 / 冰箱贴 / 帆布袋印花"],
 }
 
 
@@ -333,40 +333,97 @@ def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]
 
 # ==========================================
 # 4. 数字文创原型（SVG）
+# 纪念章式构图：深墨绿主盘 + 篾金刻度双环 + 弧形文字 + 主题徽记，竹编经纬仅作极淡底纹
 # ==========================================
 def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+    import math
     n = _narrative(project)
     spec = project["spec"]
     dest = _e(project["destination"])
     title = f"{_plan_title(project)}数字文创原型（{n['badge']}）"
+    is_star = n.get("emblem") == "star"
+    research_type = _e(spec.get("research_type") or "职业体验研学")
 
+    # 极淡竹编经纬与放射星芒：只做质感，不压文字
     weave = ""
-    for i in range(-8, 9):
-        weave += f'<line x1="{400 + i*36}" y1="150" x2="{400 + i*36}" y2="650" stroke="{GREEN}" stroke-width="2" opacity="0.25"/>'
-        weave += f'<line x1="150" y1="{400 + i*36}" x2="650" y2="{400 + i*36}" stroke="{GOLD}" stroke-width="2" opacity="0.30"/>'
+    for i in range(-9, 10):
+        p = 400 + i * 30
+        weave += f'<line x1="{p}" y1="100" x2="{p}" y2="700" stroke="{GOLD}" stroke-width="1" opacity="0.055"/>'
+        weave += f'<line x1="100" y1="{p}" x2="700" y2="{p}" stroke="{GOLD}" stroke-width="1" opacity="0.055"/>'
+    rays = "".join(
+        f'<line x1="{400 + 140 * math.cos(a):.1f}" y1="{400 + 140 * math.sin(a):.1f}" x2="{400 + 300 * math.cos(a):.1f}" y2="{400 + 300 * math.sin(a):.1f}" stroke="{GOLD}" stroke-width="1" opacity="0.09"/>'
+        for a in (i * 10 * math.pi / 180 for i in range(36))
+    )
+    # 外环 48 刻线，每 6 格一根长刻度
+    ticks = "".join(
+        f'<line x1="{400 + (336 if i % 6 == 0 else 346) * math.cos((i * 7.5 - 90) * math.pi / 180):.1f}" '
+        f'y1="{400 + (336 if i % 6 == 0 else 346) * math.sin((i * 7.5 - 90) * math.pi / 180):.1f}" '
+        f'x2="{400 + 356 * math.cos((i * 7.5 - 90) * math.pi / 180):.1f}" '
+        f'y2="{400 + 356 * math.sin((i * 7.5 - 90) * math.pi / 180):.1f}" '
+        f'stroke="{GOLD}" stroke-width="{2 if i % 6 == 0 else 1}" opacity="{0.85 if i % 6 == 0 else 0.38}"/>'
+        for i in range(48)
+    )
+    # 主题徽记：井冈山为星火，青神竹编为竹叶
+    if is_star:
+        star_rays = "".join(
+            f'<line x1="{400 + 27 * math.cos(a):.1f}" y1="{238 + 27 * math.sin(a):.1f}" '
+            f'x2="{400 + 38 * math.cos(a):.1f}" y2="{238 + 38 * math.sin(a):.1f}"/>'
+            for a in (i * 45 * math.pi / 180 for i in range(8))
+        )
+        emblem = (f'<g fill="none" stroke="{GOLD}" stroke-width="1.4" opacity="0.9">'
+                  f'<circle cx="400" cy="238" r="20"/>{star_rays}</g>'
+                  f'<path d="M400 224 l4.3 9.6 10.4 1.1 -7.8 7 2.1 10.3 -9-5.3 -9 5.3 2.1-10.3 -7.8-7 10.4-1.1z" fill="{GOLD}"/>')
+    else:
+        emblem = (f'<g stroke="{GOLD}" stroke-width="1.5" fill="none" opacity="0.9">'
+                  f'<path d="M400 260 V220"/>'
+                  f'<path d="M400 238 C384 232 376 222 374 210 C388 212 398 222 400 238Z" fill="{GOLD}" opacity="0.7" stroke="none"/>'
+                  f'<path d="M400 230 C416 224 424 214 426 202 C412 204 402 214 400 230Z" fill="{GOLD}" opacity="0.7" stroke="none"/>'
+                  f'<path d="M400 220 C390 212 388 202 390 192 C400 198 404 208 400 220Z" fill="{GOLD}" opacity="0.45" stroke="none"/></g>')
+    # 兴趣模块做成三枚细金线胶囊
+    modules = []
+    for m in (spec.get("interest_modules") or [])[:3]:
+        t = _e(m)
+        modules.append(t[:8] + "…" if len(t) > 8 else t)
+    chips = "".join(
+        f'<rect x="{400 - (len(modules) * 148 - 8) / 2 + i * 148:.1f}" y="490" width="140" height="34" rx="17" '
+        f'fill="none" stroke="{GOLD}" stroke-width="1" opacity="0.65"/>'
+        f'<text x="{400 - (len(modules) * 148 - 8) / 2 + i * 148 + 70:.1f}" y="512" text-anchor="middle" '
+        f'font-family="\'Songti SC\',\'Noto Serif SC\',serif" font-size="15" fill="{BAMBOO}" letter-spacing="1">{m}</text>'
+        for i, m in enumerate(modules)
+    )
 
-    content = f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+    content = f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="800" viewBox="0 0 800 800">
   <defs>
-    <radialGradient id="ring" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0.72" stop-color="{CREAM}"/>
-      <stop offset="0.73" stop-color="{BAMBOO}"/>
-      <stop offset="1" stop-color="{GREEN}"/>
-    </radialGradient>
-    <clipPath id="disc"><circle cx="400" cy="400" r="300"/></clipPath>
+    <radialGradient id="disc" cx="0.42" cy="0.34" r="0.82"><stop offset="0" stop-color="#1B4533"/><stop offset="0.62" stop-color="#102A20"/><stop offset="1" stop-color="#081B14"/></radialGradient>
+    <clipPath id="inner"><circle cx="400" cy="400" r="296"/></clipPath>
+    <path id="arcTop" d="M 140 400 A 260 260 0 0 1 660 400" fill="none"/>
+    <path id="arcBottom" d="M 150 400 A 250 250 0 0 0 650 400" fill="none"/>
   </defs>
-  <rect width="800" height="800" fill="#F2EFE4"/>
-  <circle cx="400" cy="400" r="360" fill="url(#ring)"/>
-  <circle cx="400" cy="400" r="306" fill="{CREAM}"/>
-  <g clip-path="url(#disc)">{weave}</g>
-  <circle cx="400" cy="400" r="230" fill="none" stroke="{GREEN}" stroke-width="3" stroke-dasharray="10 8"/>
-  <text x="400" y="330" text-anchor="middle" font-family="'Noto Serif SC',serif" font-size="58" fill="{GREEN}" letter-spacing="10">{_e(n['brand'])}</text>
-  <text x="400" y="392" text-anchor="middle" font-family="sans-serif" font-size="24" fill="{BAMBOO}" letter-spacing="4">{dest} · 职业体验研学</text>
-  <text x="400" y="452" text-anchor="middle" font-family="sans-serif" font-size="26" fill="{GREEN}">{_e(project['major'])} · {_e(project['season'])}</text>
-  <text x="400" y="508" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#6C7F73">{_e(' / '.join(spec['interest_modules'][:3]))}</text>
-  <g font-family="sans-serif" font-size="17" fill="{GREEN}">
-    <text x="400" y="132" text-anchor="middle" letter-spacing="6">{_e(n['badge_en'])}</text>
-    <text x="400" y="682" text-anchor="middle" letter-spacing="4">{project['days']} 天 · 真实岗位 · 成果可带走</text>
+  <rect width="800" height="800" fill="{CREAM}"/>
+  <g stroke="{GOLD}" stroke-width="1.4" opacity="0.6" fill="none">
+    <path d="M40 96 V40 H96"/><path d="M704 40 H760 V96"/><path d="M40 704 V760 H96"/><path d="M704 760 H760 V704"/>
   </g>
+  <circle cx="400" cy="400" r="372" fill="none" stroke="{GOLD}" stroke-width="1.5" opacity="0.55"/>
+  <circle cx="400" cy="400" r="362" fill="none" stroke="{GOLD}" stroke-width="0.8" opacity="0.32"/>
+  <path d="M400 21 l7 7 -7 7 -7 -7z M779 400 l7 7 -7 7 -7 -7z M400 765 l7 7 -7 7 -7 -7z M21 400 l7 7 -7 7 -7 -7z" fill="{GOLD}" opacity="0.8"/>
+  {ticks}
+  <circle cx="400" cy="400" r="330" fill="url(#disc)"/>
+  <circle cx="400" cy="400" r="330" fill="none" stroke="{GOLD}" stroke-width="2" opacity="0.9"/>
+  <circle cx="400" cy="400" r="312" fill="none" stroke="{GOLD}" stroke-width="0.8" opacity="0.42"/>
+  <g clip-path="url(#inner)">{weave}{rays}</g>
+  <circle cx="400" cy="400" r="296" fill="none" stroke="{GOLD}" stroke-width="1" opacity="0.5"/>
+  <text font-family="Georgia,'Times New Roman',serif" font-size="19" fill="{GOLD}" letter-spacing="7" opacity="0.92"><textPath xlink:href="#arcTop" startOffset="50%" text-anchor="middle">{_e(n['badge_en'])}</textPath></text>
+  <text font-family="'Songti SC','Noto Serif SC',serif" font-size="17" fill="{GOLD}" letter-spacing="5" opacity="0.88"><textPath xlink:href="#arcBottom" startOffset="50%" text-anchor="middle">{project['days']} 天 · 真实岗位 · 成果可带走</textPath></text>
+  {emblem}
+  <text x="400" y="352" text-anchor="middle" font-family="'Songti SC','Noto Serif SC',serif" font-size="66" fill="#06150F" opacity="0.55" letter-spacing="14">{_e(n['brand'])}</text>
+  <text x="400" y="350" text-anchor="middle" font-family="'Songti SC','Noto Serif SC',serif" font-size="66" fill="{GOLD}" letter-spacing="14">{_e(n['brand'])}</text>
+  <g stroke="{GOLD}" stroke-width="1.2" opacity="0.8"><line x1="250" y1="382" x2="382" y2="382"/><line x1="418" y1="382" x2="550" y2="382"/></g>
+  <path d="M400 374 l8 8 -8 8 -8 -8z" fill="{GOLD}"/>
+  <text x="400" y="426" text-anchor="middle" font-family="'Songti SC','Noto Serif SC',serif" font-size="25" fill="{BAMBOO}" letter-spacing="5">{dest} · {research_type}</text>
+  <text x="400" y="464" text-anchor="middle" font-family="'Songti SC','Noto Serif SC',serif" font-size="20" fill="{CREAM}" letter-spacing="3" opacity="0.9">{_e(project['major'])} · {_e(project['season'])}</text>
+  {chips}
+  <text x="400" y="566" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="{GOLD}" letter-spacing="4" opacity="0.75">TRAVELAGENT · STUDY TOUR</text>
+  <text x="400" y="782" text-anchor="middle" font-family="'Songti SC','Noto Serif SC',serif" font-size="15" fill="{GREEN}" letter-spacing="6" opacity="0.7">研学产品策划 · 数字文创设计稿</text>
 </svg>"""
     meta = {
         "format": "svg",
