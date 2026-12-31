@@ -7,11 +7,12 @@ BAMBOO = "#8FC3A3"
 GOLD = "#E6C87A"
 CREAM = "#F6F3E7"
 
-MATERIAL_TYPES = ["handbook", "video_script", "poster", "cultural_product"]
+MATERIAL_TYPES = ["handbook", "video_script", "live_script", "poster", "cultural_product"]
 
 MATERIAL_TITLES = {
     "handbook": "研学手册",
     "video_script": "短视频脚本",
+    "live_script": "直播脚本",
     "poster": "宣传海报",
     "cultural_product": "数字文创",
 }
@@ -256,7 +257,91 @@ def build_video_script(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any
 
 
 # ==========================================
-# 3. 宣传海报（SVG）
+# 3. 直播脚本（Markdown 场次流程）
+# ==========================================
+def build_live_script(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+    n = _narrative(project)
+    spec = project["spec"]
+    budget = project["budget"]
+    itinerary = project["itinerary"]
+    title = f"{_plan_title(project)}直播脚本（抖音 / 视频号 90 分钟专场）"
+    day1 = itinerary[0]["theme"] if itinerary else "职业初见"
+    highlights = "、".join(spec["interest_modules"][:2])
+    careers = "、".join(spec["careers"][:2])
+    rtype = spec.get("research_type") or "职业体验研学"
+    per = round(float(budget.get("per_person") or 0))
+    req = f"；带队补充需求：{spec.get('custom_requirements')}" if spec.get("custom_requirements") else ""
+
+    def cell(v: Any) -> str:
+        return str(v or "").replace("|", "／").replace("\n", " ")
+
+    segments = [
+        ("00:00-05:00", "暖场留人", "目的地空镜 + 研学手册封面贴片", f"自报家门，点出「{project['days']} 天 / {project['major']} / {project['destination']}」三个关键词", "评论扣「专业」领行程表，预告整点福袋"),
+        ("05:00-15:00", "方案总览", "行程总览图 + 方案页投屏", f"讲清「{rtype}」定位：{project['days']} 天怎么排、首日主题「{day1}」、可带走哪些成果", "投票：最想听行程 / 费用 / 成果"),
+        ("15:00-28:00", "专业与岗位解读", "岗位工作照 + 兴趣模块卡片", f"结合「{highlights}」讲专业拓展，说明跟随「{careers}」做岗位观察的任务单", "评论区收集专业问题，助播汇总"),
+        ("28:00-42:00", "行程拆解", "每日行程表 + 手册内页特写", "按首日 / 次日 / 结营拆上午、下午、晚间复盘，说明任务清单与考核方式", "扣「手册」领手册目录页"),
+        ("42:00-55:00", "费用与安全保障", "预算结构图 + 住宿交通实拍", f"说明人均约 {per} 元的构成、师生配比、保险与雨天备选{req}", "答疑：费用包含与不含项目"),
+        ("55:00-68:00", "嘉宾连麦", "研学导师 / 往期学员连线", "3 分钟真实体验分享，讲一次岗位观察里的具体问题与收获", "连麦提问，弹幕点选下一个问题"),
+        ("68:00-78:00", "成果展示", "手册、海报与数字文创设计稿", "展示可带走成果：研学手册、岗位观察记录、短视频作品、数字文创设计稿", "扣「成果」领成果清单"),
+        ("78:00-86:00", "预约引导", "报名二维码 + 咨询表单", "讲清预约动作与后续流程，说明名额与时间以正式通知为准", "整点福袋，引导主页预约 / 私信关键词"),
+        ("86:00-90:00", "收尾预告", "海报定版 + 下场预告贴片", f"回扣「{n['brand']}」与下一场短视频选题，感谢并引导关注", "关注 + 预约，评论区留问题"),
+    ]
+    table = "\n".join("| " + " | ".join(cell(c) for c in row) + " |" for row in segments)
+
+    content = f"""# {title}
+
+## 一、直播定位
+- 目标平台：抖音 / 视频号（可同步小红书直播）
+- 场次时长：90 分钟；场次主题：{project['season']}研学预热 / 报名咨询专场
+- 目标受众：{project['major']} 等相关专业大学生、带队老师与家长
+- 研学类型：{rtype}；目的地：{project['destination']}；行程：{project['days']} 天
+- 核心目标：讲清方案 → 建立信任 → 引导预约咨询（当场登记意向）
+- 主播配置：主播 1 名 + 助播 / 场控 1 名 + 研学导师或往期学员 1 名
+- 人均预算参考：约 {per} 元/人（以正式方案与报名合同为准）{req}
+
+## 二、90 分钟场次流程
+| 时段 | 环节 | 画面与道具 | 话术要点 | 互动动作 |
+| :-- | :-- | :-- | :-- | :-- |
+{table}
+
+## 三、可直接照读的重点话术
+> 【开场】同学们好，这里是「{n['brand']}」研学专场。{project['days']} 天、{project['destination']}、{project['major']}，今天用 90 分钟把方案讲清楚。
+> 【价值主张】不只是走一趟，而是带着任务单进真实岗位：做观察、做记录、做成果，最后把手册和作品带回去。
+> 【行程拆解】首日「{day1}」建立目标，之后按主题模块推进，每天有任务、每晚有复盘，结营做小组路演。
+> 【信任建立】费用按项列清、师生配比与保险写进方案，雨天也有备选；具体以正式方案与合同为准。
+> 【转化引导】想看完整行程与成果清单，主页预约或私信「研学」，我们会按场次统一回访。
+> 【收尾预告】关注不迷路，下一支短视频讲「{highlights}」，我们直播间见。
+
+## 四、互动与留存设计
+- 评论关键词：扣「专业」领行程表、扣「手册」领目录、扣「成果」领成果清单
+- 整点抽奖 / 福袋：每 30 分钟一轮，奖品为数字文创设计稿或手册样张
+- 答疑清单：费用包含与不含、住宿标准、师生比、保险、雨天备选、成果认定方式
+- 连麦环节：研学导师或往期学员 3 分钟分享，弹幕点选下一个问题
+
+## 五、转化与合规提示
+- 引导动作：主页预约 / 表单登记 / 私信关键词，不使用绝对化承诺
+- 费用、行程与名额以正式方案及报名合同为准；不承诺升学、就业或学分结果
+- 未成年人出镜需取得监护人授权；不使用未经授权的图片、音乐与第三方素材
+- 涉及地方文化与历史内容以官方公开资料为准，表述保持客观克制
+
+## 六、直播复盘指标
+- 流量：累计观看、峰值在线、平均停留时长
+- 互动：评论率、点赞、福袋参与、答疑问题数
+- 转化：预约咨询数、表单留资数、后续报名数
+- 内容沉淀：高频问题 Top5 回填下一次短视频选题与研学手册答疑页
+"""
+    meta = {
+        "format": "markdown-live-script",
+        "platforms": ["抖音", "视频号", "小红书"],
+        "duration_minutes": 90,
+        "audience": "互联网营销团队",
+        "usage": "按场次时段排播，重点话术可直接照读；配合短视频脚本做预热与回流",
+    }
+    return title, content, meta
+
+
+# ==========================================
+# 4. 宣传海报（SVG）
 # ==========================================
 def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
     n = _narrative(project)
@@ -332,7 +417,7 @@ def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]
 
 
 # ==========================================
-# 4. 数字文创（SVG）
+# 5. 数字文创（SVG）
 # 纪念章式构图：深墨绿主盘 + 篾金刻度双环 + 弧形文字 + 主题徽记，竹编经纬仅作极淡底纹
 # ==========================================
 def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
@@ -438,6 +523,7 @@ def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[
 BUILDERS = {
     "handbook": build_handbook,
     "video_script": build_video_script,
+    "live_script": build_live_script,
     "poster": build_poster_svg,
     "cultural_product": build_cultural_product_svg,
 }

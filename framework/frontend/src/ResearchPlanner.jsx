@@ -283,7 +283,7 @@ export default function ResearchPlanner({ apiBase, project, onProjectChange, onO
               🎨 用该方案生成交付物料 →
             </button>
             <div style={{ marginTop: '6px', fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center' }}>
-              研学手册 / 短视频脚本 / 宣传海报 / 数字文创
+              研学手册 / 短视频脚本 / 直播脚本 / 宣传海报 / 数字文创
             </div>
           </div>
 
