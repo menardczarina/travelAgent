@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import ResearchPlanner from './ResearchPlanner';
 import MaterialsStudio from './MaterialsStudio';
 import ProfileCenter, { loadProfile } from './ProfileCenter';
+import DataBoard from './DataBoard';
 import { QR_DATA_URI } from './qrData';
 
 // 微信二维码图片（内联 data URI，供社交战报 Canvas 绘制，避免跨域污染画布）
@@ -103,6 +104,8 @@ export default function App() {
   // ==========================================
   // Tab 3: 炫数盘（复盘与战报）状态
   // ==========================================
+  // 炫数盘双模式：finance = 研学费用复盘；data = 产业调研数据盘（学习资料）
+  const [reportMode, setReportMode] = useState('data');
   const [reportData, setReportData] = useState(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const canvasRef = useRef(null);
@@ -1273,9 +1276,39 @@ export default function App() {
               </div>
             )}
 
-            {/* TAB 3: 炫数盘（复盘与战报分享） */}
+            {/* TAB 3: 炫数盘（费用复盘 + 产业调研数据盘） */}
             {activeTab === "report" && (
               <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* 双模式切换：研学费用 / 产业调研基础数据 */}
+                <div className="glass-card" style={{ padding: '10px' }}>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    {[
+                      { key: 'finance', label: '💰 费用复盘' },
+                      { key: 'data', label: '🗂️ 产业数据盘' },
+                    ].map((m) => (
+                      <div
+                        key={m.key}
+                        onClick={() => setReportMode(m.key)}
+                        style={{
+                          flex: 1, padding: '8px 4px', textAlign: 'center', fontSize: '11px', cursor: 'pointer',
+                          borderRadius: '8px',
+                          border: reportMode === m.key ? '1px solid var(--gold-line)' : '1px solid var(--border)',
+                          background: reportMode === m.key ? 'var(--cream)' : 'rgba(230,200,122,0.05)',
+                          color: reportMode === m.key ? 'var(--text-dark)' : 'var(--text-muted)',
+                          fontWeight: reportMode === m.key ? '700' : '400',
+                        }}
+                      >{m.label}</div>
+                    ))}
+                  </div>
+                  <div style={{ fontSize: '9px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '7px', lineHeight: '1.6' }}>
+                    {reportMode === 'data' ? '产业调研员的基础数据与学习资料' : '本次研学产生的费用与聪明指数复盘'}
+                  </div>
+                </div>
+
+                {reportMode === 'data' ? (
+                  <DataBoard />
+                ) : (
+                  <>
                 {!currentPlan && !researchProject ? (
                   <div className="glass-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
                     <div style={{ fontSize: '40px', marginBottom: '10px' }}>📈</div>
@@ -1403,6 +1436,8 @@ export default function App() {
                     <button className="btn-primary" onClick={drawShareReport}>
                       一键渲染社交战报海报
                     </button>
+                  </>
+                )}
                   </>
                 )}
               </div>
