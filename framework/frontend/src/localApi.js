@@ -95,7 +95,7 @@ async function handleApi(url, method, body) {
 
   // 健康检查
   if (path === '/api' || path === '/api/') {
-    return jsonResponse({ status: 'online', message: '纯前端本地模式（数据保存在浏览器）' });
+    return jsonResponse({ status: 'online', message: '已连接 API' });
   }
 
   // 用户

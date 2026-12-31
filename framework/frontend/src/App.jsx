@@ -866,10 +866,6 @@ export default function App() {
             <div className="app-title">
               <span>🎋</span> TravelAgent
             </div>
-            <div className="db-status">
-              <span className={`status-dot ${isBackendConnected ? 'active' : ''}`} style={{ backgroundColor: isBackendConnected ? 'var(--color-green)' : 'var(--color-yellow)' }}></span>
-              <span>{backendStatus}</span>
-            </div>
           </div>
 
           {/* 核心视口滚动区域 */}
