@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import CulturalDesign from './CulturalDesign';
 
 const TYPE_META = {
   handbook: { icon: '📘', name: '研学手册', desc: '学生用 · 可打印 PDF', badge: '学生向' },
   video_script: { icon: '🎬', name: '短视频脚本', desc: '60 秒分镜 + 发布文案', badge: '互联网营销' },
   poster: { icon: '🖼️', name: '宣传海报', desc: '1080×1440 竖版 SVG', badge: '互联网营销' },
-  cultural_product: { icon: '🎋', name: '数字文创原型', desc: '竹纹徽章设计稿', badge: '衍生品' },
+  cultural_product: { icon: '🎋', name: '数字文创', desc: '徽章自动设计稿 · 可导出打样', badge: '衍生品' },
 };
 
 function renderScriptMarkdown(md) {
@@ -87,6 +88,7 @@ export default function MaterialsStudio({ apiBase, project, onBackToResearch }) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
+  const [showDesign, setShowDesign] = useState(false);
 
   useEffect(() => {
     setMaterials([]);
@@ -130,7 +132,7 @@ export default function MaterialsStudio({ apiBase, project, onBackToResearch }) 
       <div className="glass-card">
         <h3 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '4px' }}>AIGC 物料工坊</h3>
         <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: '1.7' }}>
-          基于当前研学方案，一键生成研学手册、短视频脚本、宣传海报与数字文创原型（离线模板生成，可导出交付）
+          基于当前研学方案，一键生成研学手册、短视频脚本、宣传海报与数字文创（离线模板生成，可导出交付）；下方可进入辅助文创产品设计，按原料、工艺、命名、配色、纹样生成创意产品图
         </p>
         {!project && (
           <div style={{ marginTop: '12px', padding: '10px', borderRadius: '8px', background: 'rgba(230,200,122,0.10)', fontSize: '11px', color: 'var(--color-yellow)' }}>
@@ -172,6 +174,22 @@ export default function MaterialsStudio({ apiBase, project, onBackToResearch }) 
           );
         })}
       </div>
+
+      {/* 辅助文创产品设计：条件触发展开，不常驻占版面 */}
+      <div className="glass-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h4 style={{ fontSize: '13px', fontWeight: '700' }}>🎨 辅助文创产品设计</h4>
+            <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: '1.7' }}>
+              除自动生成的数字文创徽章外，另可输入原料、工艺手法、命名、配色、纹样，辅助设计三款文创产品图
+            </p>
+          </div>
+          <button className={`tag-btn ${showDesign ? 'active' : ''}`} style={{ flexShrink: 0 }} onClick={() => setShowDesign((v) => !v)}>
+            {showDesign ? '收起' : '开始设计'}
+          </button>
+        </div>
+      </div>
+      {showDesign && <CulturalDesign project={project} />}
 
       {preview && (
         <div className="alert-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPreview(null); }}>

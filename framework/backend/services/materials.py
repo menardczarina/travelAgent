@@ -13,7 +13,7 @@ MATERIAL_TITLES = {
     "handbook": "研学手册",
     "video_script": "短视频脚本",
     "poster": "宣传海报",
-    "cultural_product": "数字文创原型",
+    "cultural_product": "数字文创",
 }
 
 
@@ -332,7 +332,7 @@ def build_poster_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]
 
 
 # ==========================================
-# 4. 数字文创原型（SVG）
+# 4. 数字文创（SVG）
 # 纪念章式构图：深墨绿主盘 + 篾金刻度双环 + 弧形文字 + 主题徽记，竹编经纬仅作极淡底纹
 # ==========================================
 def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
@@ -340,7 +340,7 @@ def build_cultural_product_svg(project: Dict[str, Any]) -> Tuple[str, str, Dict[
     n = _narrative(project)
     spec = project["spec"]
     dest = _e(project["destination"])
-    title = f"{_plan_title(project)}数字文创原型（{n['badge']}）"
+    title = f"{_plan_title(project)}数字文创（{n['badge']}）"
     is_star = n.get("emblem") == "star"
     research_type = _e(spec.get("research_type") or "职业体验研学")
 

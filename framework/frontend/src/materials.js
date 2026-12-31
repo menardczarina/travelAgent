@@ -11,7 +11,7 @@ const CREAM = '#F6F3E7';
 
 export const MATERIAL_TYPES = ['handbook', 'video_script', 'poster', 'cultural_product'];
 export const MATERIAL_TITLES = {
-  handbook: '研学手册', video_script: '短视频脚本', poster: '宣传海报', cultural_product: '数字文创原型',
+  handbook: '研学手册', video_script: '短视频脚本', poster: '宣传海报', cultural_product: '数字文创',
 };
 
 const e = (text) => String(text ?? '')
@@ -228,13 +228,13 @@ function buildPosterSvg(project) {
   return { title, content, meta: { format: 'svg', width: 1080, height: 1440, usage: '前端可直接预览并导出 PNG，用于公众号首图与线下展架' } };
 }
 
-// 4. 数字文创原型（SVG）
+// 4. 数字文创（SVG）
 // 纪念章式构图：深墨绿主盘 + 篾金刻度双环 + 弧形文字 + 主题徽记，竹编经纬仅作极淡底纹
 function buildCulturalProductSvg(project) {
   const n = nar(project);
   const { spec } = project;
   const dest = e(project.destination);
-  const title = `${planTitle(project)}数字文创原型（${n.badge}）`;
+  const title = `${planTitle(project)}数字文创（${n.badge}）`;
   const isStar = n.emblem === 'star';
   const researchType = e(spec.research_type || '职业体验研学');
 
