@@ -63,7 +63,6 @@ export default function App() {
   const [userName, setUserName] = useState(profile.name || "晓萌");
   const [activeTab, setActiveTab] = useState("research"); // research, materials, monitoring, report, database
   const [isBackendConnected, setIsBackendConnected] = useState(false);
-  const [backendStatus, setBackendStatus] = useState("连接中...");
   const [researchProject, setResearchProject] = useState(null);
   
   // ==========================================
@@ -134,15 +133,12 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE_URL}/api`);
       if (res.ok) {
-        const data = await res.json();
         setIsBackendConnected(true);
-        setBackendStatus(data.database_fallback || data.message || "已连接 API");
       } else {
         throw new Error("API not ok");
       }
     } catch (err) {
       setIsBackendConnected(false);
-      setBackendStatus("本地离线模式(Mock)");
     }
   };
 
